@@ -1,10 +1,26 @@
 package com.muhammadfadhil0.calories
 
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -12,68 +28,300 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import com.muhammadfadhil0.calories.data.akun.AuthRepository
+import com.muhammadfadhil0.calories.data.AUTH_HOST
+import com.muhammadfadhil0.calories.data.AUTH_SCHEME
+import com.muhammadfadhil0.calories.data.supabase
+import com.muhammadfadhil0.calories.data.sync.SyncWorker
+import com.muhammadfadhil0.calories.data.notifikasi.WeighInReminder
+import com.muhammadfadhil0.calories.data.tubuh.seedDummyWeights
+import com.muhammadfadhil0.calories.data.tubuh.rememberWeighInDue
+import com.muhammadfadhil0.calories.data.tampilan.applyAppNightMode
+import com.muhammadfadhil0.calories.data.tampilan.rememberThemeSetting
+import com.muhammadfadhil0.calories.data.tubuh.rememberOnboarded
 import com.muhammadfadhil0.calories.ui.components.AppDestination
+import com.muhammadfadhil0.calories.ui.components.AppLoader
 import com.muhammadfadhil0.calories.ui.components.CaloriesBottomBar
+import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
 import com.muhammadfadhil0.calories.ui.components.ScanBottomSheet
+import com.muhammadfadhil0.calories.ui.components.ScanTipsSheet
+import com.muhammadfadhil0.calories.ui.components.shouldShowScanTips
+import com.muhammadfadhil0.calories.ui.pages.Analysis
+import com.muhammadfadhil0.calories.ui.pages.EditMeal
+import com.muhammadfadhil0.calories.ui.pages.ForgotPassword
 import com.muhammadfadhil0.calories.ui.pages.Home
+import com.muhammadfadhil0.calories.ui.pages.Login
 import com.muhammadfadhil0.calories.ui.pages.Profile
+import com.muhammadfadhil0.calories.ui.pages.SetPassword
+import com.muhammadfadhil0.calories.ui.pages.Welcome
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
+import io.github.jan.supabase.auth.handleDeeplinks
+import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Password-reset and confirmation links come back through the app's own scheme (PKCE).
+        handleAuthIntent(intent)
         enableEdgeToEdge()
         setContent {
-            CaloriesTheme(dynamicColor = false) {
+            val theme by rememberThemeSetting(this)
+            val dark = when (theme) {
+                "Dark" -> true
+                "Light" -> false
+                else -> isSystemInDarkTheme()
+            }
+            LaunchedEffect(theme) { applyAppNightMode(this@MainActivity, theme) }
+            // Bar icons follow the app's theme, not the system's, so they stay readable when the two differ.
+            LaunchedEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark }
+                )
+            }
+            CaloriesTheme(darkTheme = dark, dynamicColor = false) {
+                SignedInGate()
+            }
+        }
+    }
+
+    // The activity is singleTop-ish only through the launcher; the reset email can arrive while it's open.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthIntent(intent)
+    }
+
+    /**
+     * Marks a password-recovery link before the library exchanges its code, so the gate asks for a
+     * new password. A normal sign-in link never sets the flag.
+     */
+    private fun handleAuthIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        // Only a link that actually carries a code can sign in; an expired link has error params.
+        val exchangeable = data.getQueryParameter("code") != null &&
+            data.getQueryParameter("error") == null && data.getQueryParameter("error_code") == null
+        val recovery = data.scheme == AUTH_SCHEME && data.host == AUTH_HOST && exchangeable &&
+            (data.getQueryParameter("type") == "recovery" || data.path?.trimEnd('/') == "/recovery")
+        if (recovery) AuthRepository.setPasswordRecoveryPending(true, this)
+        supabase.handleDeeplinks(intent)
+    }
+}
+
+// Same scrims enableEdgeToEdge uses by default (its own constants are private).
+private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
+private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+/** Login until there is a Supabase session, then the app. Each sign-in starts a sync. */
+@Composable
+private fun SignedInGate() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val status by AuthRepository.status.collectAsState()
+    val background = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    // Set once this composition finishes the reset, so the gate doesn't keep asking for a password.
+    var resetDone by remember { mutableStateOf(false) }
+    // Non-null while the forgot-password page is open; holds the email typed on Login.
+    var forgotEmail by rememberSaveable { mutableStateOf<String?>(null) }
+    when (status) {
+        // The saved session is still loading; a blank screen avoids flashing Login.
+        SessionStatus.Initializing -> Box(background)
+        // A failed refresh (usually offline) keeps the saved session, so the app still works from Room.
+        is SessionStatus.Authenticated, is SessionStatus.RefreshFailure -> {
+            val recovering = status is SessionStatus.Authenticated && !resetDone &&
+                AuthRepository.isPasswordRecoveryPending(context)
+            // The code signed the user in, so the forgot-password page is done.
+            LaunchedEffect(Unit) { forgotEmail = null }
+            if (recovering) {
+                SetPassword(
+                    background,
+                    onDone = { resetDone = true },
+                    onCancel = { scope.launch { AuthRepository.cancelPasswordRecovery(context) } }
+                )
+            } else {
+                LaunchedEffect(Unit) {
+                    SyncWorker.request(context)
+                    WeighInReminder.schedule(context)
+                }
+                OnboardingGate(background)
+            }
+        }
+        is SessionStatus.NotAuthenticated -> {
+            // A new sign-out must be able to ask for the new password again.
+            LaunchedEffect(Unit) { resetDone = false }
+            val email = forgotEmail
+            if (email != null) ForgotPassword(background, initialEmail = email, onBack = { forgotEmail = null })
+            else Login(background, onForgotPassword = { forgotEmail = it })
+        }
+    }
+}
+
+private enum class Stage { Loading, Welcome, App }
+
+// How long a new phone waits for the first profile pull before assuming the account is new (e.g. offline).
+private const val ONBOARDED_WAIT_MS = 5_000L
+
+/** Welcome until the account is onboarded, then the app. */
+@Composable
+private fun OnboardingGate(background: Modifier) {
+    val onboarded by rememberOnboarded()
+    var waitedTooLong by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) { delay(ONBOARDED_WAIT_MS); waitedTooLong = true }
+    val stage = when (onboarded) {
+        true -> Stage.App
+        false -> Stage.Welcome
+        null -> if (waitedTooLong) Stage.Welcome else Stage.Loading
+    }
+    AnimatedContent(
+        targetState = stage,
+        transitionSpec = { fadeIn(tween(210, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+        label = "onboarding"
+    ) { shown ->
+        when (shown) {
+            Stage.Loading -> Box(background, contentAlignment = Alignment.Center) { AppLoader() }
+            Stage.Welcome -> Welcome(background)
+            Stage.App -> {
+                // TEMPORARY: sample weigh-ins for reviewing the weight chart; remove with DummyWeights.kt.
+                val context = LocalContext.current
+                LaunchedEffect(Unit) { seedDummyWeights(context) }
                 CaloriesApp()
             }
         }
     }
 }
 
+// Full-screen pages shown instead of the tabs. Derived from saveable state, so it needs no Saver itself.
+private sealed interface Page {
+    data object Tabs : Page
+    data class Analysis(val dayStart: Long) : Page
+    data class EditMeal(val entryId: Long) : Page
+}
+
 @Composable
 fun CaloriesApp() {
+    val weighInDue = rememberWeighInDue()
     var currentDestination by rememberSaveable { mutableStateOf(AppDestination.HOME) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    var showScanTips by rememberSaveable { mutableStateOf(false) }
     var showScanSheet by rememberSaveable { mutableStateOf(false) }
+    var showManualSheet by rememberSaveable { mutableStateOf(false) }
+    var addMenuOpen by rememberSaveable { mutableStateOf(false) }
+    // Day shown on the Analysis page; null means the page is closed. Not a tab, so it isn't in AppDestination.
+    var analysisDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Meal being edited; null means the Edit page is closed. Opened from Home's meal sheet.
+    var editMealId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val page = editMealId?.let { Page.EditMeal(it) } ?: analysisDate?.let { Page.Analysis(it) } ?: Page.Tabs
+    // Keeps each page's saved state (e.g. Home's selected date) while another page is on screen.
+    val pageStates = rememberSaveableStateHolder()
 
+    BackHandler(enabled = analysisDate != null) { analysisDate = null }
+    BackHandler(enabled = addMenuOpen) { addMenuOpen = false }
+    BackHandler(enabled = editMealId != null) { editMealId = null }
+
+    if (showScanTips) ScanTipsSheet(
+        context = context,
+        onContinue = { showScanTips = false; showScanSheet = true },
+        onDismiss = { showScanTips = false }
+    )
     if (showScanSheet) ScanBottomSheet(onDismiss = { showScanSheet = false })
+    if (showManualSheet) ManualMealSheet(onDismiss = { showManualSheet = false })
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            CaloriesBottomBar(
+            if (page == Page.Tabs) CaloriesBottomBar(
                 selectedDestination = currentDestination,
                 onDestinationSelected = { currentDestination = it },
-                onScanClick = { showScanSheet = true }
+                onScanClick = { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true },
+                onManualClick = { showManualSheet = true },
+                addMenuExpanded = addMenuOpen,
+                onAddMenuExpandedChange = { addMenuOpen = it },
+                badges = if (weighInDue) setOf(AppDestination.HOME) else emptySet()
             )
         }
     ) { innerPadding ->
-        when (currentDestination) {
-            // Home runs behind the bottom bar so the sheet reaches the screen bottom; the Scan button draws above it.
-            AppDestination.HOME -> Home(
-                name = "Android",
-                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-                bottomPadding = innerPadding.calculateBottomPadding()
-            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Shared axis (Y): Analysis and Edit rise from below and sink back down; the tabs fade behind them.
+            AnimatedContent(
+                targetState = page,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val opening = targetState != Page.Tabs
+                    val dir = if (opening) 1 else -1
+                    (fadeIn(tween(210, delayMillis = 90)) + slideInVertically(tween(300)) { dir * it / 8 })
+                        .togetherWith(fadeOut(tween(90)) + slideOutVertically(tween(300)) { -dir * it / 8 })
+                },
+                label = "page"
+            ) { shown ->
+                if (shown is Page.EditMeal) {
+                    pageStates.SaveableStateProvider("edit") {
+                        EditMeal(
+                            entryId = shown.entryId,
+                            onBack = { editMealId = null },
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                .padding(innerPadding)
+                        )
+                    }
+                } else if (shown is Page.Analysis) {
+                    pageStates.SaveableStateProvider("analysis") {
+                        Analysis(
+                            dayStart = shown.dayStart,
+                            onBack = { analysisDate = null },
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                .padding(innerPadding)
+                        )
+                    }
+                } else pageStates.SaveableStateProvider(currentDestination.name) {
+                    when (currentDestination) {
+                        // Home runs behind the bottom bar so the sheet reaches the screen bottom; the Scan button draws above it.
+                        AppDestination.HOME -> Home(
+                            name = "Android",
+                            modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
+                            bottomPadding = innerPadding.calculateBottomPadding(),
+                            onOpenAnalysis = { analysisDate = it },
+                            onEditMeal = { editMealId = it }
+                        )
 
-            // Like Home, Profile scrolls behind the bar instead of being cut off above the Scan button's empty corners.
-            // Background before padding so white also fills behind the status bar.
-            AppDestination.PROFILE -> Profile(
-                modifier = Modifier
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest) // white in the light scheme
-                    .padding(top = innerPadding.calculateTopPadding()),
-                bottomPadding = innerPadding.calculateBottomPadding()
-            )
+                        // Like Home, Profile scrolls behind the bar; it draws its own background so it also fills behind the status bar.
+                        AppDestination.PROFILE -> Profile(
+                            topPadding = innerPadding.calculateTopPadding(),
+                            bottomPadding = innerPadding.calculateBottomPadding()
+                        )
+                    }
+                }
+            }
+
+            // Behind the bar while the Add menu is open: dims the page and closes the menu on a tap.
+            AnimatedVisibility(visible = addMenuOpen, enter = fadeIn(), exit = fadeOut()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            addMenuOpen = false
+                        }
+                )
+            }
         }
     }
 }

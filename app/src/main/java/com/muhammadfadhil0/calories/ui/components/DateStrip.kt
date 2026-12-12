@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import android.view.SoundEffectConstants
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -7,7 +8,11 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,11 +20,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,12 +39,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.muhammadfadhil0.calories.data.addDays
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -59,6 +69,19 @@ fun todayMillis(): Long = Calendar.getInstance().apply {
 
 private const val PAST_DAYS = 29
 private const val FUTURE_DAYS = 7
+
+/** Days shown by [DateStrip] as [start, end) start-of-day millis, for querying which of them have entries. */
+fun dateStripRange(today: Long = todayMillis()): Pair<Long, Long> = Calendar.getInstance().run {
+    timeInMillis = today
+    add(Calendar.DAY_OF_YEAR, -PAST_DAYS)
+    val start = timeInMillis
+    add(Calendar.DAY_OF_YEAR, PAST_DAYS + 1 + FUTURE_DAYS)
+    start to timeInMillis
+}
+
+/** Index of today's card in [DateStrip]; lets callers scroll the shared [LazyListState] back to today. */
+const val TODAY_CARD_INDEX = PAST_DAYS
+
 private const val MIN_SCALE = 0.6f
 private val CARD_WIDTH = 60.dp
 private val CARD_GAP = 8.dp
@@ -69,7 +92,10 @@ private val ARC_DEPTH = 28.dp
 fun DateStrip(
     selectedDate: Long,
     onDateSelected: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
+    // Start-of-day millis of days with logged food; their cards get a dot under the date.
+    loggedDays: Set<Long> = emptySet()
 ) {
     // Oldest first; today sits at index PAST_DAYS, followed by FUTURE_DAYS upcoming days.
     val days = remember {
@@ -82,9 +108,9 @@ fun DateStrip(
         }
     }
     val weekday = remember { SimpleDateFormat("EEE", Locale.ENGLISH) }
-    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     val stepPx = with(LocalDensity.current) { (CARD_WIDTH + CARD_GAP).toPx() }
     val currentSelected by rememberUpdatedState(selectedDate)
     val currentOnSelected by rememberUpdatedState(onDateSelected)
@@ -125,6 +151,7 @@ fun DateStrip(
             snapshotFlow { centred }.filterNotNull().collect { i ->
                 if (days[i] != currentSelected) {
                     haptic.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    view.playSoundEffect(SoundEffectConstants.CLICK) // system tick, silent when touch sounds are off
                     currentOnSelected(days[i])
                 }
             }
@@ -186,6 +213,16 @@ fun DateStrip(
                                 .get(Calendar.DAY_OF_MONTH).toString(),
                             style = MaterialTheme.typography.titleLarge
                         )
+                        // Always laid out (transparent when empty) so dates line up across cards.
+                        Box(
+                            Modifier
+                                .padding(top = 4.dp)
+                                .size(6.dp)
+                                .background(
+                                    if (day in loggedDays) LocalContentColor.current else Color.Transparent,
+                                    CircleShape
+                                )
+                        )
                     }
                 }
             }
@@ -197,6 +234,10 @@ fun DateStrip(
 @Composable
 private fun DateStripPreview() {
     CaloriesTheme(dynamicColor = false) {
-        DateStrip(selectedDate = todayMillis(), onDateSelected = {})
+        DateStrip(
+            selectedDate = todayMillis(),
+            onDateSelected = {},
+            loggedDays = setOf(todayMillis(), addDays(todayMillis(), -2))
+        )
     }
 }

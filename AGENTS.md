@@ -9,10 +9,10 @@ Semua kode UI ada di `app/src/main/java/com/muhammadfadhil0/calories/`:
 | Folder | Isi |
 |---|---|
 | `MainActivity.kt` | Hanya merangkai: `Scaffold`, pemilihan halaman, dan state navigasi. Jangan taruh UI halaman atau komponen di sini. |
-| `ui/pages/` | Satu file per halaman, nama file = nama composable (contoh `Home.kt` berisi `Home`). |
+| `ui/pages/` | Satu file per halaman, nama file = nama composable (contoh `Home.kt` berisi `Home`). Sub-halaman Profile ada di folder sendiri: `akun/`, `tubuh/`, `ai/`, `tampilan/`. `Profile.kt` hanya hub menu (gaya Settings Pixel) + state sub aktif. |
 | `ui/components/` | Komponen UI yang bisa dipakai ulang (contoh `BottomNavBar.kt`). |
 | `ui/theme/` | Warna, tipografi, tema. |
-| `data/` | Room (`FoodDatabase.kt`) dan analisis makanan (`FoodAnalyzer.kt`, masih fake sampai backend ada). |
+| `data/` | Pengaturan dipecah per sub seperti UI: `akun/`, `tubuh/`, `ai/`, `tampilan/` (satu repository per folder, SharedPreferences `settings` lewat `SettingsPrefs.kt`). Room (`FoodDatabase.kt`) dan analisis makanan (`FoodAnalyzer.kt`). Semua panggilan AI lewat `ai/AiClient.kt` (`requestAiJson`): memilih provider dari Profile dan selalu mencatat ke AI log. Fitur AI baru cukup membuat `AiRequest`, jangan memanggil API sendiri. Data disimpan di Supabase (`SupabaseClient.kt`, kunci di `local.properties`): Room dan SharedPreferences hanya cache yang dibaca UI. Setiap tulis lokal yang harus sampai ke server memanggil `SyncWorker.request()` (makanan) atau `ProfileSync.markDirty()` (pengaturan); lihat `sync/`. Login lewat `akun/AuthRepository.kt`. Log AI, API key, setelan AI, dan cache rekomendasi AI tetap lokal, jangan dikirim ke Supabase. |
 
 ## Aturan
 
@@ -26,10 +26,13 @@ Semua kode UI ada di `app/src/main/java/com/muhammadfadhil0/calories/`:
 
 ## Bottom navbar (keputusan desain)
 
-- Tombol Scan di tengah berbentuk lingkaran 72dp, menonjol setengah ke atas bar. Tanpa border dan tanpa bayangan.
+- Tombol Add di tengah adalah `FloatingActionButtonMenu` + `ToggleFloatingActionButton` Material 3 Expressive: lingkaran 72dp (ukuran tetap, tidak menyusut saat terbuka), menonjol setengah ke atas bar. Bayangannya bawaan komponen itu. Ikon plus berputar 45° jadi × mengikuti `checkedProgress`.
+- Item menu: "Scan meal" (kamera; tetap lewat "Before you scan" kalau belum disembunyikan) dan "Enter manually" (`ManualMealSheet`). Menu hanya memakai kotak 72dp di bar (`anchorButtonIn`), item digambar di atasnya di luar bounds.
+- State menu (`addMenuOpen`) ada di `MainActivity`: Back menutupnya, dan scrim di belakang bar menutupnya saat halaman di-tap.
 - Bar punya sudut atas membulat 28dp dan bayangan 8dp.
-- Tidak ada efek ripple saat diklik. Pakai helper `noRippleClickable`, bukan `clickable` biasa.
-- Lebar tiap item saat ini fixed 115dp (3 item = 345dp). Di layar kurang dari 360dp bar bisa meluap. Kalau mengubah bar ini, pertimbangkan `weight(1f).widthIn(max = 115.dp)`.
+- Bar memakai `NavigationBar` + `NavigationBarItem` Material 3 (lebar item dibagi rata, inset navigasi sistem diurus `NavigationBar`). Slot tengah adalah `NavigationBarItem` kosong untuk label "Add"; lingkarannya digambar di atas bar.
+- Tidak ada efek ripple saat diklik: item bar lewat `LocalRippleConfiguration provides null`, kecuali tombol dan item FAB menu yang memakai ripple bawaan komponen.
+- Ikon item diberi ukuran tetap 24dp, karena drawable outline dan filled tidak sama ukuran bawaannya.
 
 ## Bahasa
 

@@ -20,7 +20,16 @@ import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import com.muhammadfadhil0.calories.ui.theme.LeagueGothic
 
 @Composable
-fun CalorieSummary(consumed: Int, goal: Int, modifier: Modifier = Modifier) {
+fun CalorieSummary(
+    consumed: Int,
+    goal: Int,
+    modifier: Modifier = Modifier,
+    unit: String = "kcal",
+    // Replaces "x remaining", e.g. for a week's daily average.
+    caption: String? = null,
+    // Rolls the number up from 0 once the surrounding LoadingFade has finished fading in.
+    countUp: Boolean = false
+) {
     val remaining = (goal - consumed).coerceAtLeast(0)
 
     Column(
@@ -28,25 +37,36 @@ fun CalorieSummary(consumed: Int, goal: Int, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = "$consumed",
-                modifier = Modifier.alignByBaseline(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontFamily = LeagueGothic,
-                    fontSize = 120.sp,
-                    lineHeight = 120.sp
-                ),
-                color = MaterialTheme.colorScheme.onBackground
+            val numberStyle = MaterialTheme.typography.displayLarge.copy(
+                fontFamily = LeagueGothic,
+                fontSize = 120.sp,
+                lineHeight = 120.sp
             )
+            if (countUp) {
+                RollingNumber(
+                    value = consumed,
+                    start = LocalContentRevealed.current,
+                    modifier = Modifier.alignByBaseline(),
+                    style = numberStyle,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            } else {
+                Text(
+                    text = "$consumed",
+                    modifier = Modifier.alignByBaseline(),
+                    style = numberStyle,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
             Text(
-                text = "kcal",
+                text = unit,
                 modifier = Modifier.alignByBaseline(),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
-            text = "$remaining remaining",
+            text = caption ?: "$remaining remaining",
             modifier = Modifier.offset(y = (-12).dp), // narrows the gap left by the big number's line height
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

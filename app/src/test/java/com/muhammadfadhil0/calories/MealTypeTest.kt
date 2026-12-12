@@ -1,6 +1,6 @@
 package com.muhammadfadhil0.calories
 
-import com.muhammadfadhil0.calories.data.mealTypeFor
+import com.muhammadfadhil0.calories.data.tubuh.MealSchedule
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Calendar
@@ -10,11 +10,11 @@ class MealTypeTest {
 
     @Test
     fun mealTypeFollowsHour() {
-        assertEquals("Breakfast", mealTypeFor(at(7)))
-        assertEquals("Lunch", mealTypeFor(at(12)))
-        assertEquals("Snack", mealTypeFor(at(16)))
-        assertEquals("Dinner", mealTypeFor(at(19)))
-        assertEquals("Snack", mealTypeFor(at(23)))
-        assertEquals("Snack", mealTypeFor(at(2)))
+        assertEquals("Breakfast", MealSchedule.DEFAULT.mealTypeAt(at(7)))
+        assertEquals("Lunch", MealSchedule.DEFAULT.mealTypeAt(at(12)))
+        assertEquals("Snack", MealSchedule.DEFAULT.mealTypeAt(at(16)))
+        assertEquals("Dinner", MealSchedule.DEFAULT.mealTypeAt(at(19)))
+        assertEquals("Snack", MealSchedule.DEFAULT.mealTypeAt(at(23)))
+        assertEquals("Snack", MealSchedule.DEFAULT.mealTypeAt(at(2)))
     }
 }

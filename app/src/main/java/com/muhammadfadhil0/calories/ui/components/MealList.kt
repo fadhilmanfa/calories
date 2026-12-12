@@ -1,6 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,15 +27,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.muhammadfadhil0.calories.R
+import com.muhammadfadhil0.calories.data.FoodEntry
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 
 /** [photo] is null until the food comes from a scan; a camera placeholder is shown instead. */
-data class Food(val name: String, val kcal: Int, val photo: ImageBitmap? = null)
+data class Food(val name: String, val kcal: Int, val photo: ImageBitmap? = null, val entry: FoodEntry? = null)
 
 data class Meal(val type: String, val items: List<Food>)
 
 @Composable
-fun MealList(meals: List<Meal>, modifier: Modifier = Modifier) {
+fun MealList(meals: List<Meal>, modifier: Modifier = Modifier, onFoodClick: (Food) -> Unit = {}) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = "Today's meals",
@@ -70,7 +72,7 @@ fun MealList(meals: List<Meal>, modifier: Modifier = Modifier) {
                     }
                     meal.items.forEachIndexed { i, food ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        FoodRow(food)
+                        FoodRow(food, onClick = { onFoodClick(food) })
                     }
                 }
             }
@@ -79,9 +81,9 @@ fun MealList(meals: List<Meal>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun FoodRow(food: Food) {
+private fun FoodRow(food: Food, onClick: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

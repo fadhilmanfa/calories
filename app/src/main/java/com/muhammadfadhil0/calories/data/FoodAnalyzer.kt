@@ -1,8 +1,14 @@
 package com.muhammadfadhil0.calories.data
 
+import android.content.Context
 import android.graphics.Bitmap
-import kotlinx.coroutines.delay
-import java.util.Calendar
+import com.muhammadfadhil0.calories.data.ai.AiException
+import com.muhammadfadhil0.calories.data.ai.AiRequest
+import com.muhammadfadhil0.calories.data.ai.MAX_IMAGE_SIDE
+import com.muhammadfadhil0.calories.data.ai.extractJsonObject
+import com.muhammadfadhil0.calories.data.ai.jsonObjectSchema
+import com.muhammadfadhil0.calories.data.ai.requestAiJson
+import org.json.JSONObject
 
 data class Ingredient(val name: String, val grams: Int, val kcal: Int)
 
@@ -15,13 +21,93 @@ data class FoodAnalysis(
     val items: List<Ingredient>
 )
 
-// shortcut: fake result with a delay, no real AI. Replace the body with the backend/AI call once the backend exists.
-@Suppress("UNUSED_PARAMETER")
-suspend fun analyzeFood(photo: Bitmap): FoodAnalysis {
-    delay(2000)
-    return SAMPLE_ANALYSIS
+private const val UNREADABLE_PHOTO = "We couldn't analyze this photo."
+
+/** Why the AI turned a photo down; [wire] is the photo_status value it answers with. */
+enum class PhotoProblem(val wire: String) { Unclear("unclear"), NotFood("not_food") }
+
+/** The AI looked at the photo and asks for a new one. [tip] is its advice, possibly empty. */
+class PhotoRejectedException(val problem: PhotoProblem, val tip: String) : AiException(
+    when (problem) {
+        PhotoProblem.Unclear -> "This photo isn't clear enough."
+        PhotoProblem.NotFood -> "No food found in this photo."
+    }
+)
+
+private const val SYSTEM_PROMPT = """You estimate the nutrition of a meal from a single photo for a calorie-tracking app.
+First judge the photo and set photo_status:
+- "ok": you can tell what the dish is and roughly how much is shown. A photo that is not perfect is still "ok" if you can make a reasonable estimate.
+- "unclear": there may be food, but you can't identify it or its portion with reasonable confidence, for example because the photo is blurry, too dark, overexposed, taken from too far away, cropped, or the food is mostly hidden.
+- "not_food": the photo does not show food or a drink.
+For "unclear" and "not_food", put one short, friendly sentence in retake_tip that tells the user what to do differently (for example "Turn on more light and hold the phone steady."), and use 0 or empty values for everything else.
+For "ok", leave retake_tip empty, identify the dish and its visible components, estimate each component's portion in grams from what is in the photo, and estimate calories and macros for the whole serving shown.
+Use a short, common English name for the dish (for example "Chicken satay with rice")."""
+
+/** Estimates a meal from its photo with the AI chosen in Profile. Throws [AiException] with a user-facing message. */
+suspend fun analyzeFood(context: Context, photo: Bitmap): FoodAnalysis {
+    val text = requestAiJson(
+        context,
+        AiRequest(
+            feature = "Food scan",
+            system = SYSTEM_PROMPT,
+            userText = "Analyze this meal.",
+            image = photo,
+            schemaName = "food_analysis",
+            schema = analysisSchema(),
+            jsonInstruction = JSON_INSTRUCTION,
+            // Low effort (the default): this is a quick perception task and the user is waiting on the scan sheet.
+            logRequest = "System:\n$SYSTEM_PROMPT\n\nUser:\n[photo ${photo.width}×${photo.height}, sent as JPEG up to ${MAX_IMAGE_SIDE}px]\nAnalyze this meal.",
+            emptyMessage = UNREADABLE_PHOTO
+        )
+    )
+    return parseAnalysis(text)
 }
 
+private const val JSON_INSTRUCTION = """Reply with only a JSON object with these keys: photo_status ("ok", "unclear" or "not_food"), retake_tip (string), name (string), kcal, protein_g, carbs_g, fat_g (integers), and items (array of objects with name (string), grams and kcal (integers))."""
+
+private fun analysisSchema(): Map<String, Any> {
+    fun obj(properties: Map<String, Any>) = jsonObjectSchema(properties)
+    val integer = mapOf("type" to "integer")
+    val ingredient = obj(mapOf("name" to mapOf("type" to "string"), "grams" to integer, "kcal" to integer))
+    return obj(
+        mapOf(
+            "photo_status" to mapOf("type" to "string", "enum" to listOf("ok") + PhotoProblem.entries.map { it.wire }),
+            "retake_tip" to mapOf("type" to "string"),
+            "name" to mapOf("type" to "string"),
+            "kcal" to integer,
+            "protein_g" to integer,
+            "carbs_g" to integer,
+            "fat_g" to integer,
+            "items" to mapOf("type" to "array", "items" to ingredient)
+        )
+    )
+}
+
+// Internal for unit tests.
+internal fun parseAnalysis(text: String): FoodAnalysis {
+    val json = runCatching { JSONObject(extractJsonObject(text)) }.getOrElse { throw AiException(UNREADABLE_PHOTO) }
+    val status = json.optString("photo_status").ifBlank {
+        // Servers without structured output may still answer in the older is_food shape.
+        if (json.has("is_food") && !json.optBoolean("is_food")) "not_food" else "ok"
+    }
+    PhotoProblem.entries.firstOrNull { it.wire == status }?.let { problem ->
+        throw PhotoRejectedException(problem, json.optString("retake_tip").trim())
+    }
+    val items = json.optJSONArray("items")
+    return FoodAnalysis(
+        name = json.optString("name").ifBlank { "Meal" },
+        kcal = json.optInt("kcal"),
+        proteinG = json.optInt("protein_g"),
+        carbsG = json.optInt("carbs_g"),
+        fatG = json.optInt("fat_g"),
+        items = List(items?.length() ?: 0) { i ->
+            val item = items!!.getJSONObject(i)
+            Ingredient(item.optString("name"), item.optInt("grams"), item.optInt("kcal"))
+        }
+    )
+}
+
+// Only for @Preview.
 val SAMPLE_ANALYSIS = FoodAnalysis(
     name = "Fried rice with egg",
     kcal = 520,
@@ -37,11 +123,3 @@ val SAMPLE_ANALYSIS = FoodAnalysis(
 )
 
 val MEAL_TYPES = listOf("Breakfast", "Lunch", "Dinner", "Snack")
-
-fun mealTypeFor(timeMillis: Long): String =
-    when (Calendar.getInstance().apply { timeInMillis = timeMillis }.get(Calendar.HOUR_OF_DAY)) {
-        in 4..10 -> "Breakfast"
-        in 11..15 -> "Lunch"
-        in 17..21 -> "Dinner"
-        else -> "Snack"
-    }

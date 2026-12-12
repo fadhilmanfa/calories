@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -36,21 +37,50 @@ import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import kotlin.math.max
 
-data class DayCalories(val label: String, val kcal: Int)
+data class DayCalories(val label: String, val kcal: Int, val proteinG: Int = 0)
 
 private val ChartHeight = 190.dp
 private val IconAreaHeight = 48.dp // icon 18 + gaps + value label
 
 // One series, so one color and no legend. A check marks logged days within the goal, a warning marks days over it.
-// Tap a bar to read its value.
+// Tap a bar to read its value. [compact] fits a whole month: thin bars, no icons, and only every 5th label.
 @Composable
-fun CalorieBarChart(days: List<DayCalories>, goal: Int, modifier: Modifier = Modifier) {
-    var selected by rememberSaveable { mutableIntStateOf(days.lastIndex) }
+fun CalorieBarChart(
+    days: List<DayCalories>,
+    goal: Int,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    initialSelected: Int = days.lastIndex
+) {
+    // Keyed so a new period starts on its own default bar instead of the old index.
+    var selected by rememberSaveable(days.size, initialSelected) { mutableIntStateOf(initialSelected) }
     val maxValue = max(goal, days.maxOfOrNull { it.kcal } ?: 0)
     val barColor = MaterialTheme.colorScheme.primary
     val barArea = ChartHeight - IconAreaHeight // the rest is reserved for the icon and value label above the tallest bar
 
     Column(modifier = modifier.fillMaxWidth()) {
+        if (days.all { it.kcal == 0 }) {
+            Column(
+                modifier = Modifier.fillMaxWidth().height(ChartHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_bar_chart),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Log at least 1 meal to see your chart",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            return@Column
+        }
+
         Row(modifier = Modifier.fillMaxWidth().height(ChartHeight)) {
             days.forEachIndexed { i, day ->
                 val isSelected = i == selected
@@ -82,7 +112,7 @@ fun CalorieBarChart(days: List<DayCalories>, goal: Int, modifier: Modifier = Mod
                         Spacer(Modifier.height(2.dp))
                     }
                     // The icon (not just colour) carries the state. No icon for a day with nothing logged.
-                    if (day.kcal > 0) Box(
+                    if (day.kcal > 0 && !compact) Box(
                         modifier = Modifier
                             .size(18.dp)
                             .background(
@@ -101,7 +131,7 @@ fun CalorieBarChart(days: List<DayCalories>, goal: Int, modifier: Modifier = Mod
                     Spacer(Modifier.height(4.dp))
                     Box(
                         modifier = Modifier
-                            .width(20.dp)
+                            .width(if (compact) 6.dp else 20.dp)
                             .height(barArea * (day.kcal / maxValue.toFloat()))
                             .background(
                                 color = if (isSelected) barColor else barColor.copy(alpha = 0.35f),
@@ -116,9 +146,13 @@ fun CalorieBarChart(days: List<DayCalories>, goal: Int, modifier: Modifier = Mod
 
         Row(modifier = Modifier.fillMaxWidth()) {
             days.forEachIndexed { i, day ->
+                // Day 1 and every 5th day; all 31 labels would overlap.
+                val showLabel = !compact || i == 0 || (i + 1) % 5 == 0
                 Text(
-                    text = day.label,
-                    modifier = Modifier.weight(1f),
+                    text = if (showLabel) day.label else "",
+                    softWrap = false,
+                    // Unbounded so "30" can spill over its ~10dp compact slot instead of being clipped.
+                    modifier = Modifier.weight(1f).wrapContentWidth(unbounded = true),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (i == selected) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -141,6 +175,19 @@ private fun CalorieBarChartPreview() {
             ),
             goal = 2000,
             modifier = Modifier.padding(24.dp)
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CalorieBarChartCompactPreview() {
+    CaloriesTheme(dynamicColor = false) {
+        CalorieBarChart(
+            days = (1..31).map { DayCalories("$it", if (it % 4 == 0) 0 else 1400 + (it * 137) % 900) },
+            goal = 2000,
+            modifier = Modifier.padding(24.dp),
+            compact = true
         )
     }
 }

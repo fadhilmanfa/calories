@@ -1,0 +1,160 @@
+package com.muhammadfadhil0.calories.ui.components
+
+import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.muhammadfadhil0.calories.R
+import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
+
+private const val PREFS = "settings"
+private const val KEY_HIDE_SCAN_TIPS = "hide_scan_tips"
+
+fun shouldShowScanTips(context: Context): Boolean =
+    !context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HIDE_SCAN_TIPS, false)
+
+private fun hideScanTips(context: Context) {
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HIDE_SCAN_TIPS, true).apply()
+}
+
+/** Shown before the scan sheet. [onContinue] opens the camera; [onDismiss] cancels the scan. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScanTipsSheet(context: Context, onContinue: () -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+        ScanTipsContent(onContinue = { dontShowAgain ->
+            if (dontShowAgain) hideScanTips(context)
+            onContinue()
+        })
+    }
+}
+
+@Composable
+private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
+    var dontShowAgain by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = "Before you scan",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        TipRow(
+            modifier = Modifier.padding(vertical = 20.dp),
+            icon = R.drawable.ic_photo_camera,
+            title = "Keep the camera clear",
+            description = "Wipe the lens and use good lighting so your food is easy to see."
+        )
+        TipRow(
+            modifier = Modifier.padding(vertical = 20.dp),
+            icon = R.drawable.ic_restaurant,
+            title = "Photograph your portion",
+            description = "Capture only what you're about to eat, not the whole table."
+        )
+        TipRow(
+            modifier = Modifier.padding(vertical = 20.dp),
+            icon = R.drawable.ic_warning,
+            title = "AI scans can make mistakes",
+            description = "Treat the result as an estimate and edit it if it looks off."
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = dontShowAgain, role = Role.Checkbox, onValueChange = { dontShowAgain = it }),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Checkbox(checked = dontShowAgain, onCheckedChange = null)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "Don't show this again",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Button(onClick = { onContinue(dontShowAgain) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
+            Text("Got it")
+        }
+        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun TipRow(@DrawableRes icon: Int, title: String, description: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.primaryContainer,
+            modifier = Modifier.size(48.dp)
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ScanTipsContentPreview() {
+    CaloriesTheme(dynamicColor = false) {
+        ScanTipsContent(onContinue = {})
+    }
+}

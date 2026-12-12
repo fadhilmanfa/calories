@@ -14,6 +14,7 @@ import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -55,7 +56,8 @@ fun HomeMainBottomSheet(
 ) {
     val maxPx = with(LocalDensity.current) { maxExpand.toPx() }
     // Plain state, updated synchronously on every drag delta so the sheet tracks the finger with no lag.
-    var up by remember { mutableFloatStateOf(0f) }
+    // Saveable so the sheet stays pulled up after a full-screen page (e.g. Edit) closes.
+    var up by rememberSaveable { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     var settle by remember { mutableStateOf<Job?>(null) }
     val dragState = rememberDraggableState { delta -> up = (up - delta).coerceIn(0f, maxPx) }
