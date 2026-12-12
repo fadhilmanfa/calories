@@ -62,6 +62,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Real ad units only in release: tapping your own live ads breaks AdMob policy.
+            buildConfigField("String", "ADMOB_REWARDED_ID", "\"ca-app-pub-3940256099942544/5224354917\"")
+        }
         release {
             optimization {
                 enable = true
