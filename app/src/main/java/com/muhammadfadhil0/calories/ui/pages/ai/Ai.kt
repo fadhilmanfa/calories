@@ -114,6 +114,12 @@ fun Ai(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 InfoRow("Status") { Value(status) }
             }
+            if (plan == AiPlan.PRO && entitlement?.proActive == true && entitlement.proDailyLimit > 0) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                // Scans, manual entries and insights share one limit over the last 24 hours.
+                val remaining = (entitlement.proDailyLimit - entitlement.usedToday).coerceAtLeast(0)
+                InfoRow("Remaining today") { Value("$remaining of ${entitlement.proDailyLimit}") }
+            }
             if (entitlement?.proActive != true) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 InfoRow("Buy Pro", onClick = purchase::start) {
@@ -165,7 +171,7 @@ fun Ai(
     }
 }
 
-/** One line under the plan: when Pro ends, today's use, or Free credits. */
+/** One line under the plan: where Pro comes from and when it ends. */
 private fun planStatus(plan: AiPlan?, entitlement: AiEntitlement?): String? {
     if (entitlement == null) return null
     return when (plan) {
@@ -176,7 +182,7 @@ private fun planStatus(plan: AiPlan?, entitlement: AiEntitlement?): String? {
                 "payment" -> "Paid"
                 else -> "Subscription"
             }
-            "$source until $until · ${entitlement.usedToday}/${entitlement.proDailyLimit} today"
+            "$source until $until"
         } else "Ended"
         else -> null
     }
