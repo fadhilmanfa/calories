@@ -34,6 +34,10 @@ enum class AiPlan(val id: String, val label: String) {
 
     companion object {
         fun from(id: String?) = entries.firstOrNull { it.id == id }
+
+        // Free with ads is shelved: AdMob serves real ads only to apps listed in a supported store.
+        // The server side (ad_rewards, admob-reward) is kept; the app code is in git history (commit 80c1dbf).
+        val choices = listOf(PRO, BYOK)
     }
 }
 

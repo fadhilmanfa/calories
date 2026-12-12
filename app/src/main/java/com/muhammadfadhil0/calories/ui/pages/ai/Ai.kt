@@ -26,7 +26,6 @@ import com.muhammadfadhil0.calories.data.ai.DEFAULT_MODEL
 import com.muhammadfadhil0.calories.data.ai.aiLogs
 import com.muhammadfadhil0.calories.data.billing.formatRupiah
 import com.muhammadfadhil0.calories.ui.components.ChoiceSheet
-import com.muhammadfadhil0.calories.ui.components.RewardedAdSheet
 import com.muhammadfadhil0.calories.ui.components.rememberProPurchase
 import com.muhammadfadhil0.calories.ui.components.EditableValue
 import com.muhammadfadhil0.calories.ui.components.InfoRow
@@ -63,16 +62,11 @@ fun Ai(
     var planMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val purchase = rememberProPurchase()
-    var showAdSheet by remember { mutableStateOf(false) }
-    if (showAdSheet) RewardedAdSheet(
-        onCredit = { showAdSheet = false; planMessage = "You got a free scan." },
-        onDismiss = { showAdSheet = false }
-    )
     LaunchedEffect(Unit) { runCatching { plans.refreshEntitlement() } }
 
     when (editing) {
-        "Plan" -> ChoiceSheet("Plan", plan?.label ?: "", AiPlan.entries.map { it.label }, { label ->
-            val chosen = AiPlan.entries.first { it.label == label }
+        "Plan" -> ChoiceSheet("Plan", plan?.label ?: "", AiPlan.choices.map { it.label }, { label ->
+            val chosen = AiPlan.choices.first { it.label == label }
             // Pro must be paid for first; the plan switches once the payment is confirmed.
             if (chosen == AiPlan.PRO && entitlement?.proActive != true) {
                 purchase.start()
@@ -119,10 +113,6 @@ fun Ai(
             planStatus(plan, entitlement)?.let { status ->
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 InfoRow("Status") { Value(status) }
-            }
-            if (plan == AiPlan.FREE) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Watch an ad for a free scan", onClick = { showAdSheet = true }) { Value("") }
             }
             if (entitlement?.proActive != true) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -188,8 +178,6 @@ private fun planStatus(plan: AiPlan?, entitlement: AiEntitlement?): String? {
             }
             "$source until $until · ${entitlement.usedToday}/${entitlement.proDailyLimit} today"
         } else "Ended"
-        AiPlan.FREE -> "${entitlement.credits} free ${if (entitlement.credits == 1) "scan" else "scans"} left · " +
-            "${entitlement.adsToday}/${entitlement.freeDailyAdLimit} ads today"
         else -> null
     }
 }

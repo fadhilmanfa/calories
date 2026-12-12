@@ -81,7 +81,6 @@ fun Plan(modifier: Modifier = Modifier) {
         onRedeem = { voucherOpen = true },
         // Pro not active yet: pay first; the gate moves on by itself once the server confirms it.
         onContinue = { if (selected == AiPlan.PRO && !proActive) purchase.start() else repo.plan = selected },
-        onSkip = { repo.plan = AiPlan.BYOK },
         modifier = modifier
     )
 }
@@ -97,7 +96,6 @@ private fun PlanContent(
     message: String?,
     onRedeem: () -> Unit,
     onContinue: () -> Unit,
-    onSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val paying = selected == AiPlan.PRO && !proActive
@@ -122,21 +120,15 @@ private fun PlanContent(
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlanCard(
                     title = if (proActive) "Pro · active" else "Pro",
-                    description = (proPrice?.let { "$it. " } ?: "") + "Scan with our AI, no ads" +
+                    description = (proPrice?.let { "$it. " } ?: "") + "Scan with our AI, no API key needed" +
                         (proDailyLimit?.let { ", up to $it requests a day." } ?: ".") +
                         " Pay with QRIS, e-wallet or bank transfer.",
                     selected = selected == AiPlan.PRO,
                     onClick = { onSelect(AiPlan.PRO) }
                 )
                 PlanCard(
-                    title = "Free with ads",
-                    description = "Use our AI for free. Watch a short ad for each scan.",
-                    selected = selected == AiPlan.FREE,
-                    onClick = { onSelect(AiPlan.FREE) }
-                )
-                PlanCard(
                     title = "Use my own API key",
-                    description = "Bring a Claude, Gemini, OpenAI or OpenRouter key. No ads and no subscription. Scans stay off until you add a key.",
+                    description = "Bring a Claude, Gemini, OpenAI or OpenRouter key. No subscription. Scans stay off until you add a key.",
                     selected = selected == AiPlan.BYOK,
                     onClick = { onSelect(AiPlan.BYOK) }
                 )
@@ -160,7 +152,6 @@ private fun PlanContent(
                     }
                 )
             }
-            TextButton(onClick = onSkip) { Text("Skip") }
         }
     }
 }
@@ -196,7 +187,7 @@ private fun PlanPreview() {
         PlanContent(
             selected = AiPlan.PRO, onSelect = {}, proActive = false, proDailyLimit = 50,
             proPrice = "Rp25.000 for 30 days", busy = false, message = null,
-            onRedeem = {}, onContinue = {}, onSkip = {}
+            onRedeem = {}, onContinue = {}
         )
     }
 }

@@ -1,6 +1,7 @@
 # AI plans: setup
 
-Three plans: **Pro** (paid via Midtrans or a voucher), **Free** (one rewarded ad = one AI credit), **BYOK** (own API key).
+The app offers two plans: **Pro** (paid via Midtrans or a voucher) and **BYOK** (own API key).
+**Free with ads** is shelved: AdMob only serves real ads to apps listed in a supported store, and this app isn't listed yet.
 Settings live in `public.ai_config` and can be changed without a new app release.
 
 | Column | Default | Meaning |
@@ -33,15 +34,15 @@ update public.vouchers set active = false where code = 'PROMO7';
    `https://<project-ref>.supabase.co/functions/v1/midtrans-webhook`
 4. Each purchase is one-time (not auto-renewing). Buying again while Pro is still running adds the days at the end.
 
-## AdMob
+## AdMob (shelved)
 
-1. Until real IDs exist, the app uses Google's test IDs. Test ads never send SSV callbacks, so to test the full flow
-   set `allow_client_ad_rewards = true`, then set it back to `false`.
-2. For real ads, add the IDs to `local.properties`:
-   ```
-   ADMOB_APP_ID=ca-app-pub-xxxxxxxx~yyyyyyyy
-   ADMOB_REWARDED_ID=ca-app-pub-xxxxxxxx/zzzzzzzz
-   ```
-3. AdMob → the rewarded ad unit → **Server-side verification** → callback URL:
-   `https://<project-ref>.supabase.co/functions/v1/admob-reward`
-4. Optional secret `ADMOB_REWARDED_AD_UNIT` = the rewarded ad unit ID, so only that unit grants credits.
+The server side still exists (`ad_rewards`, `ai_credits`, `ai_grant_ad_credit`, Edge Function `admob-reward`), so nothing
+needs to change there. To bring Free with ads back once the app is in a supported store:
+
+1. Restore the app code from commit `80c1dbf`: `data/ads/RewardedAds.kt`, `ui/components/RewardedAdSheet.kt`, the
+   `play-services-ads` dependency, the `ADMOB_*` fields in `app/build.gradle.kts` and the manifest `APPLICATION_ID`.
+2. Add `AiPlan.FREE` back to `AiPlan.choices`.
+3. AdMob app ID and the rewarded unit `menu_main` are already in `local.properties` (`ADMOB_APP_ID`, `ADMOB_REWARDED_ID`).
+4. Turn on server-side verification on the unit, with callback
+   `https://<project-ref>.supabase.co/functions/v1/admob-reward`.
+5. Keep `allow_client_ad_rewards = false` in production.

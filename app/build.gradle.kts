@@ -30,13 +30,6 @@ android {
         field("SUPABASE_URL")
         field("SUPABASE_PUBLISHABLE_KEY")
         field("GOOGLE_WEB_CLIENT_ID")
-        // Google's public test IDs until real ones are put in local.properties; test ads earn nothing.
-        val admobAppId = local.getProperty("ADMOB_APP_ID", "ca-app-pub-3940256099942544~3347511713")
-        manifestPlaceholders["admobAppId"] = admobAppId
-        buildConfigField(
-            "String", "ADMOB_REWARDED_ID",
-            "\"${local.getProperty("ADMOB_REWARDED_ID", "ca-app-pub-3940256099942544/5224354917")}\""
-        )
     }
 
     // Optional release signing. The file is gitignored; without it the release build stays unsigned.
@@ -108,7 +101,6 @@ dependencies {
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
     implementation(libs.androidx.work.runtime.ktx)
-    implementation(libs.play.services.ads)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)

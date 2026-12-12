@@ -69,7 +69,6 @@ import com.muhammadfadhil0.calories.ui.pages.Home
 import com.muhammadfadhil0.calories.ui.pages.Login
 import com.muhammadfadhil0.calories.ui.pages.Profile
 import com.muhammadfadhil0.calories.ui.pages.SetPassword
-import com.muhammadfadhil0.calories.ui.components.RewardedAdSheet
 import com.muhammadfadhil0.calories.ui.pages.Plan
 import com.muhammadfadhil0.calories.ui.pages.Welcome
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
@@ -193,7 +192,8 @@ private fun OnboardingGate(background: Modifier) {
     var waitedTooLong by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(ONBOARDED_WAIT_MS); waitedTooLong = true }
     val stage = when (onboarded) {
-        true -> if (aiPlan == null || proEnded) Stage.Plan else Stage.App
+        // A plan that is no longer offered (Free with ads) also means choosing again.
+        true -> if (aiPlan == null || aiPlan !in AiPlan.choices || proEnded) Stage.Plan else Stage.App
         false -> Stage.Welcome
         null -> if (waitedTooLong) Stage.Welcome else Stage.Loading
     }
@@ -251,20 +251,6 @@ fun CaloriesApp() {
     )
     if (showScanSheet) ScanBottomSheet(onDismiss = { showScanSheet = false })
 
-    // Free plan with no credits: an ad comes first, then the action the user asked for.
-    val (aiPlan, entitlement) = rememberAiPlanState().value
-    val needsAd = aiPlan == AiPlan.FREE && entitlement != null && entitlement.credits <= 0
-    var afterAd by rememberSaveable { mutableStateOf<String?>(null) }
-    val openScan = { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true }
-    afterAd?.let { action ->
-        RewardedAdSheet(
-            onCredit = {
-                afterAd = null
-                if (action == "scan") openScan() else showManualSheet = true
-            },
-            onDismiss = { afterAd = null }
-        )
-    }
     if (showManualSheet) ManualMealSheet(onDismiss = { showManualSheet = false })
 
     Scaffold(
@@ -275,8 +261,8 @@ fun CaloriesApp() {
             if (page == Page.Tabs) CaloriesBottomBar(
                 selectedDestination = currentDestination,
                 onDestinationSelected = { currentDestination = it },
-                onScanClick = { if (needsAd) afterAd = "scan" else openScan() },
-                onManualClick = { if (needsAd) afterAd = "manual" else showManualSheet = true },
+                onScanClick = { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true },
+                onManualClick = { showManualSheet = true },
                 addMenuExpanded = addMenuOpen,
                 onAddMenuExpandedChange = { addMenuOpen = it },
                 badges = if (weighInDue) setOf(AppDestination.HOME) else emptySet()
