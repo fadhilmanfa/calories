@@ -6,7 +6,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,9 +31,9 @@ import com.muhammadfadhil0.calories.ui.components.InfoRow
 import com.muhammadfadhil0.calories.ui.components.Section
 import com.muhammadfadhil0.calories.ui.components.SettingsSubPage
 import com.muhammadfadhil0.calories.ui.components.TextSheet
+import com.muhammadfadhil0.calories.ui.components.VoucherCodeSheet
 import com.muhammadfadhil0.calories.ui.components.Value
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
-import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
@@ -60,7 +59,6 @@ fun Ai(
     val plans = remember { AiPlanRepository(context) }
     val (plan, entitlement) = rememberAiPlanState().value
     var planMessage by remember { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val purchase = rememberProPurchase()
     LaunchedEffect(Unit) { runCatching { plans.refreshEntitlement() } }
 
@@ -75,11 +73,10 @@ fun Ai(
                 planMessage = null
             }
         }, closeSheet)
-        "Voucher" -> TextSheet(
-            title = "Redeem voucher", value = "", placeholder = "Voucher code",
-            hint = "Pro is added for the voucher's number of days.", secret = false,
-            onSave = { code -> scope.launch { planMessage = plans.redeemVoucher(code).message } },
-            onDismiss = closeSheet, isValid = { it.length >= 4 }
+        "Voucher" -> VoucherCodeSheet(
+            onRedeem = plans::redeemVoucher,
+            onSuccess = { closeSheet(); planMessage = it },
+            onDismiss = closeSheet
         )
         "API key" -> TextSheet(
             title = "API key", value = apiKey, placeholder = "Paste your API key",

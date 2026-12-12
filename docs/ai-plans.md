@@ -15,13 +15,15 @@ Settings live in `public.ai_config` and can be changed without a new app release
 
 ## Vouchers
 
+Codes are exactly 7 letters or digits (the app shows 7 boxes); the database rejects anything else.
+
 ```sql
 -- 20 single-use codes, 7 days of Pro, valid for 30 days
-select * from public.generate_vouchers(20, 7, 'LAUNCH', 1, now() + interval '30 days', 'Launch week');
--- One shared code for up to 100 people
-insert into public.vouchers (code, duration_days, max_redemptions) values ('PROMO7', 7, 100);
+select * from public.generate_vouchers(20, 7, 1, now() + interval '30 days', 'Launch week');
+-- One shared code you choose yourself, for up to 100 people
+insert into public.vouchers (code, duration_days, max_redemptions) values ('PROMO07', 7, 100);
 -- Turn a code off
-update public.vouchers set active = false where code = 'PROMO7';
+update public.vouchers set active = false where code = 'PROMO07';
 ```
 
 ## Midtrans

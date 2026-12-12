@@ -28,7 +28,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,10 +43,9 @@ import com.muhammadfadhil0.calories.data.ai.AiPlan
 import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
 import com.muhammadfadhil0.calories.data.billing.formatRupiah
-import com.muhammadfadhil0.calories.ui.components.TextSheet
+import com.muhammadfadhil0.calories.ui.components.VoucherCodeSheet
 import com.muhammadfadhil0.calories.ui.components.rememberProPurchase
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
-import kotlinx.coroutines.launch
 
 /** Shown after Welcome, and again when Pro ends: how AI scans are paid for. */
 @Composable
@@ -59,20 +57,15 @@ fun Plan(modifier: Modifier = Modifier) {
     var selected by rememberSaveable { mutableStateOf(AiPlan.PRO) }
     var voucherOpen by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
     val purchase = rememberProPurchase()
 
     // Pro may already be active (voucher on another phone); offline just keeps the cached value.
     LaunchedEffect(Unit) { runCatching { repo.refreshEntitlement() } }
 
-    if (voucherOpen) TextSheet(
-        title = "Redeem voucher", value = "", placeholder = "Voucher code",
-        hint = "Pro is added for the voucher's number of days.", secret = false,
-        onSave = { code ->
-            scope.launch { message = repo.redeemVoucher(code).message }
-        },
-        onDismiss = { voucherOpen = false },
-        isValid = { it.length >= 4 }
+    if (voucherOpen) VoucherCodeSheet(
+        onRedeem = repo::redeemVoucher,
+        onSuccess = { voucherOpen = false; message = it },
+        onDismiss = { voucherOpen = false }
     )
 
     PlanContent(
