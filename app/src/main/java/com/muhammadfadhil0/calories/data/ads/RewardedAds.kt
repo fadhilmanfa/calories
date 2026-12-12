@@ -17,6 +17,9 @@ import com.muhammadfadhil0.calories.data.supabase
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -39,7 +42,13 @@ object RewardedAds {
         if (!show(activity, ad)) throw AdException("Watch the whole ad to get a free scan.")
 
         // Test ads never send SSV callbacks; while ai_config.allow_client_ad_rewards is on, report it here.
-        runCatching { supabase.postgrest.rpc("claim_test_ad_reward") }
+        val testClaim = runCatching {
+            supabase.postgrest.rpc("claim_test_ad_reward").decodeAs<JsonObject>()["status"]?.jsonPrimitive?.contentOrNull
+        }.getOrNull()
+        // Debug builds only show test ads, so without test mode no credit can ever arrive; say so instead of waiting.
+        if (BuildConfig.DEBUG && testClaim == "disabled") {
+            throw AdException("Test ads don't add credits. Turn on allow_client_ad_rewards in ai_config to test.")
+        }
         // The SSV callback usually lands within a few seconds.
         repeat(8) { attempt ->
             val now = runCatching { repo.refreshEntitlement() }.getOrNull()
