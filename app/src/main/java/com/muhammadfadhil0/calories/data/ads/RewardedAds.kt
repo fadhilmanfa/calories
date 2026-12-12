@@ -23,6 +23,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
+private const val GOOGLE_TEST_REWARDED_ID = "ca-app-pub-3940256099942544/5224354917"
+
 /** A failure whose message can be shown as-is. */
 class AdException(message: String) : Exception(message)
 
@@ -45,8 +47,8 @@ object RewardedAds {
         val testClaim = runCatching {
             supabase.postgrest.rpc("claim_test_ad_reward").decodeAs<JsonObject>()["status"]?.jsonPrimitive?.contentOrNull
         }.getOrNull()
-        // Debug builds only show test ads, so without test mode no credit can ever arrive; say so instead of waiting.
-        if (BuildConfig.DEBUG && testClaim == "disabled") {
+        // Google's test unit never sends SSV callbacks, so without test mode no credit can arrive; say so instead of waiting.
+        if (BuildConfig.ADMOB_REWARDED_ID == GOOGLE_TEST_REWARDED_ID && testClaim == "disabled") {
             throw AdException("Test ads don't add credits. Turn on allow_client_ad_rewards in ai_config to test.")
         }
         // The SSV callback usually lands within a few seconds.
