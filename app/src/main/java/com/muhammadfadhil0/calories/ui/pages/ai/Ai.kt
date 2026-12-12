@@ -24,7 +24,10 @@ import com.muhammadfadhil0.calories.data.ai.AiSettings
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
 import com.muhammadfadhil0.calories.data.ai.DEFAULT_MODEL
 import com.muhammadfadhil0.calories.data.ai.aiLogs
+import com.muhammadfadhil0.calories.data.billing.formatRupiah
 import com.muhammadfadhil0.calories.ui.components.ChoiceSheet
+import com.muhammadfadhil0.calories.ui.components.RewardedAdSheet
+import com.muhammadfadhil0.calories.ui.components.rememberProPurchase
 import com.muhammadfadhil0.calories.ui.components.EditableValue
 import com.muhammadfadhil0.calories.ui.components.InfoRow
 import com.muhammadfadhil0.calories.ui.components.Section
@@ -59,14 +62,20 @@ fun Ai(
     val (plan, entitlement) = rememberAiPlanState().value
     var planMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val purchase = rememberProPurchase()
+    var showAdSheet by remember { mutableStateOf(false) }
+    if (showAdSheet) RewardedAdSheet(
+        onCredit = { showAdSheet = false; planMessage = "You got a free scan." },
+        onDismiss = { showAdSheet = false }
+    )
     LaunchedEffect(Unit) { runCatching { plans.refreshEntitlement() } }
 
     when (editing) {
         "Plan" -> ChoiceSheet("Plan", plan?.label ?: "", AiPlan.entries.map { it.label }, { label ->
             val chosen = AiPlan.entries.first { it.label == label }
-            // Billing isn't wired yet: Pro can only be chosen while a voucher keeps it active.
+            // Pro must be paid for first; the plan switches once the payment is confirmed.
             if (chosen == AiPlan.PRO && entitlement?.proActive != true) {
-                planMessage = "Subscriptions are coming soon. Redeem a voucher to try Pro."
+                purchase.start()
             } else {
                 plans.plan = chosen
                 planMessage = null
@@ -111,9 +120,26 @@ fun Ai(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 InfoRow("Status") { Value(status) }
             }
+            if (plan == AiPlan.FREE) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                InfoRow("Watch an ad for a free scan", onClick = { showAdSheet = true }) { Value("") }
+            }
+            if (entitlement?.proActive != true) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                InfoRow("Buy Pro", onClick = purchase::start) {
+                    Value(
+                        when {
+                            purchase.busy -> "Please wait…"
+                            entitlement != null && entitlement.proPriceIdr > 0 ->
+                                "${formatRupiah(entitlement.proPriceIdr)} / ${entitlement.proPeriodDays} days"
+                            else -> ""
+                        }
+                    )
+                }
+            }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow("Redeem voucher", onClick = { editing = "Voucher" }) { EditableValue("") }
-            planMessage?.let {
+            (purchase.message ?: planMessage)?.let {
                 Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -155,10 +181,15 @@ private fun planStatus(plan: AiPlan?, entitlement: AiEntitlement?): String? {
     return when (plan) {
         AiPlan.PRO -> if (entitlement.proActive) {
             val until = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entitlement.proUntil!!))
-            val source = if (entitlement.proSource == "voucher") "Voucher" else "Subscription"
+            val source = when (entitlement.proSource) {
+                "voucher" -> "Voucher"
+                "payment" -> "Paid"
+                else -> "Subscription"
+            }
             "$source until $until · ${entitlement.usedToday}/${entitlement.proDailyLimit} today"
         } else "Ended"
-        AiPlan.FREE -> "${entitlement.credits} free ${if (entitlement.credits == 1) "scan" else "scans"} left"
+        AiPlan.FREE -> "${entitlement.credits} free ${if (entitlement.credits == 1) "scan" else "scans"} left · " +
+            "${entitlement.adsToday}/${entitlement.freeDailyAdLimit} ads today"
         else -> null
     }
 }

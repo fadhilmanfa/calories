@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.muhammadfadhil0.calories.data.ai.AiPlan
 import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
+import com.muhammadfadhil0.calories.data.billing.formatRupiah
 import com.muhammadfadhil0.calories.ui.components.TextSheet
+import com.muhammadfadhil0.calories.ui.components.rememberProPurchase
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import kotlinx.coroutines.launch
 
@@ -53,6 +55,7 @@ fun Plan(modifier: Modifier = Modifier) {
     var voucherOpen by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val purchase = rememberProPurchase()
 
     // Pro may already be active (voucher on another phone); offline just keeps the cached value.
     LaunchedEffect(Unit) { runCatching { repo.refreshEntitlement() } }
@@ -72,9 +75,12 @@ fun Plan(modifier: Modifier = Modifier) {
         onSelect = { selected = it },
         proActive = proActive,
         proDailyLimit = entitlement?.proDailyLimit?.takeIf { it > 0 },
-        message = message,
+        proPrice = entitlement?.proPriceIdr?.takeIf { it > 0 }?.let { "${formatRupiah(it)} for ${entitlement.proPeriodDays} days" },
+        busy = purchase.busy,
+        message = purchase.message ?: message,
         onRedeem = { voucherOpen = true },
-        onContinue = { repo.plan = selected },
+        // Pro not active yet: pay first; the gate moves on by itself once the server confirms it.
+        onContinue = { if (selected == AiPlan.PRO && !proActive) purchase.start() else repo.plan = selected },
         onSkip = { repo.plan = AiPlan.BYOK },
         modifier = modifier
     )
@@ -86,14 +92,15 @@ private fun PlanContent(
     onSelect: (AiPlan) -> Unit,
     proActive: Boolean,
     proDailyLimit: Int?,
+    proPrice: String?,
+    busy: Boolean,
     message: String?,
     onRedeem: () -> Unit,
     onContinue: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // Billing isn't wired yet, so Pro is only reachable through a voucher for now.
-    val canContinue = selected != AiPlan.PRO || proActive
+    val paying = selected == AiPlan.PRO && !proActive
     Column(modifier = modifier.fillMaxSize().safeDrawingPadding()) {
         Column(
             modifier = Modifier
@@ -115,8 +122,9 @@ private fun PlanContent(
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlanCard(
                     title = if (proActive) "Pro · active" else "Pro",
-                    description = "Monthly subscription. Scan with our AI, no ads" +
-                        (proDailyLimit?.let { ", up to $it requests a day." } ?: "."),
+                    description = (proPrice?.let { "$it. " } ?: "") + "Scan with our AI, no ads" +
+                        (proDailyLimit?.let { ", up to $it requests a day." } ?: ".") +
+                        " Pay with QRIS, e-wallet or bank transfer.",
                     selected = selected == AiPlan.PRO,
                     onClick = { onSelect(AiPlan.PRO) }
                 )
@@ -143,16 +151,14 @@ private fun PlanContent(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (!canContinue) {
+            Button(onClick = onContinue, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
                 Text(
-                    text = "Subscriptions are coming soon. Redeem a voucher to try Pro.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    when {
+                        busy -> "Please wait…"
+                        paying -> proPrice?.let { "Pay $it" } ?: "Pay with Midtrans"
+                        else -> "Continue"
+                    }
                 )
-            }
-            Button(onClick = onContinue, enabled = canContinue, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-                Text("Continue")
             }
             TextButton(onClick = onSkip) { Text("Skip") }
         }
@@ -188,7 +194,8 @@ private fun PlanCard(title: String, description: String, selected: Boolean, onCl
 private fun PlanPreview() {
     CaloriesTheme(dynamicColor = false) {
         PlanContent(
-            selected = AiPlan.PRO, onSelect = {}, proActive = false, proDailyLimit = 50, message = null,
+            selected = AiPlan.PRO, onSelect = {}, proActive = false, proDailyLimit = 50,
+            proPrice = "Rp25.000 for 30 days", busy = false, message = null,
             onRedeem = {}, onContinue = {}, onSkip = {}
         )
     }

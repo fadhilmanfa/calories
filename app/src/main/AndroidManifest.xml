@@ -42,6 +42,10 @@
                     android:scheme="com.muhammadfadhil0.calories" />
             </intent-filter>
         </activity>
+        <!-- AdMob app ID from local.properties (ADMOB_APP_ID); Google's test ID otherwise. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <!-- Gives the camera app a place to write the photo for Edit meal → Take photo. -->
         <provider
             android:name="androidx.core.content.FileProvider"

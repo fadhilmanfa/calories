@@ -43,8 +43,15 @@ data class AiEntitlement(
     val proSource: String?,
     val credits: Int,
     val usedToday: Int,
-    val proDailyLimit: Int
+    val proDailyLimit: Int,
+    val adsToday: Int,
+    val freeDailyAdLimit: Int,
+    val proPriceIdr: Int,
+    val proPeriodDays: Int
 ) {
+    /** Free users can still earn a credit by watching an ad today. */
+    val canWatchAd get() = adsToday < freeDailyAdLimit
+
     val proActive get() = proUntil != null && proUntil > System.currentTimeMillis()
 }
 
@@ -57,9 +64,15 @@ private const val ENT_PRO_SOURCE = "ai_ent_pro_source"
 private const val ENT_CREDITS = "ai_ent_credits"
 private const val ENT_USED = "ai_ent_used_today"
 private const val ENT_PRO_LIMIT = "ai_ent_pro_limit"
+private const val ENT_ADS = "ai_ent_ads_today"
+private const val ENT_AD_LIMIT = "ai_ent_ad_limit"
+private const val ENT_PRICE = "ai_ent_price_idr"
+private const val ENT_PERIOD = "ai_ent_period_days"
 
 /** Removed on sign-out together with the other per-account keys. */
-val AI_ENTITLEMENT_KEYS = listOf(ENT_FETCHED, ENT_PRO_UNTIL, ENT_PRO_SOURCE, ENT_CREDITS, ENT_USED, ENT_PRO_LIMIT)
+val AI_ENTITLEMENT_KEYS = listOf(
+    ENT_FETCHED, ENT_PRO_UNTIL, ENT_PRO_SOURCE, ENT_CREDITS, ENT_USED, ENT_PRO_LIMIT, ENT_ADS, ENT_AD_LIMIT, ENT_PRICE, ENT_PERIOD
+)
 
 class AiPlanRepository(private val context: Context) {
     val prefs: SharedPreferences = settingsPrefs(context)
@@ -79,7 +92,11 @@ class AiPlanRepository(private val context: Context) {
             proSource = prefs.getString(ENT_PRO_SOURCE, null),
             credits = prefs.getInt(ENT_CREDITS, 0),
             usedToday = prefs.getInt(ENT_USED, 0),
-            proDailyLimit = prefs.getInt(ENT_PRO_LIMIT, 0)
+            proDailyLimit = prefs.getInt(ENT_PRO_LIMIT, 0),
+            adsToday = prefs.getInt(ENT_ADS, 0),
+            freeDailyAdLimit = prefs.getInt(ENT_AD_LIMIT, 0),
+            proPriceIdr = prefs.getInt(ENT_PRICE, 0),
+            proPeriodDays = prefs.getInt(ENT_PERIOD, 0)
         )
 
     /** Pro was chosen but has ended (voucher or subscription ran out): the user must choose again. */
@@ -100,6 +117,10 @@ class AiPlanRepository(private val context: Context) {
             .putInt(ENT_CREDITS, int("credits"))
             .putInt(ENT_USED, int("used_today"))
             .putInt(ENT_PRO_LIMIT, int("pro_daily_limit"))
+            .putInt(ENT_ADS, int("ads_today"))
+            .putInt(ENT_AD_LIMIT, int("free_daily_ad_limit"))
+            .putInt(ENT_PRICE, int("pro_price_idr"))
+            .putInt(ENT_PERIOD, int("pro_period_days"))
             .apply()
         entitlement!!
     }
