@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -17,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -32,9 +34,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.data.ai.AiPlan
 import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
@@ -112,30 +117,24 @@ private fun PlanContent(
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
-                text = "Meal scans and insights use AI. Pick how you'd like to use it. You can change this later in Profile → AI & scan.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlanCard(
                     title = if (proActive) "Pro · active" else "Pro",
-                    description = (proPrice?.let { "$it. " } ?: "") + "Scan with our AI, no API key needed" +
-                        (proDailyLimit?.let { ", up to $it requests a day." } ?: ".") +
-                        " Pay with QRIS, e-wallet or bank transfer.",
                     selected = selected == AiPlan.PRO,
-                    onClick = { onSelect(AiPlan.PRO) }
+                    onClick = { onSelect(AiPlan.PRO) },
+                    benefits = listOfNotNull(
+                        R.drawable.ic_photo_camera to "AI meal scans from a photo",
+                        R.drawable.ic_spark to "AI insights on your eating",
+                        R.drawable.ic_key to "No API key needed",
+                        proDailyLimit?.let { R.drawable.ic_bar_chart to "Up to $it AI requests a day" },
+                        R.drawable.ic_payments to "Pay with QRIS, e-wallet or bank transfer"
+                    )
                 )
                 PlanCard(
                     title = "Use my own API key",
-                    description = "Bring a Claude, Gemini, OpenAI or OpenRouter key. No subscription. Scans stay off until you add a key.",
                     selected = selected == AiPlan.BYOK,
                     onClick = { onSelect(AiPlan.BYOK) }
                 )
-            }
-            TextButton(onClick = onRedeem) { Text("Have a voucher?") }
-            message?.let {
-                Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Kept outside the scroll so the way forward is always visible.
@@ -143,6 +142,15 @@ private fun PlanContent(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            message?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
             Button(onClick = onContinue, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
                 Text(
                     when {
@@ -152,12 +160,18 @@ private fun PlanContent(
                     }
                 )
             }
+            TextButton(onClick = onRedeem, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Have a voucher?") }
         }
     }
 }
 
 @Composable
-private fun PlanCard(title: String, description: String, selected: Boolean, onClick: () -> Unit) {
+private fun PlanCard(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    benefits: List<Pair<Int, String>> = emptyList()
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -169,12 +183,22 @@ private fun PlanCard(title: String, description: String, selected: Boolean, onCl
         Row(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.Top
+            verticalAlignment = if (benefits.isEmpty()) Alignment.CenterVertically else Alignment.Top
         ) {
             RadioButton(selected = selected, onClick = null)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Text(text = description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                benefits.forEach { (icon, text) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = null, // the text next to it says the same
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
         }
     }
