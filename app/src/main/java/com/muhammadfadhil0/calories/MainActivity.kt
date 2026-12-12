@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import com.muhammadfadhil0.calories.data.ai.AiPlan
+import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
+import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
 import com.muhammadfadhil0.calories.data.akun.AuthRepository
 import com.muhammadfadhil0.calories.data.AUTH_HOST
 import com.muhammadfadhil0.calories.data.AUTH_SCHEME
@@ -66,6 +69,7 @@ import com.muhammadfadhil0.calories.ui.pages.Home
 import com.muhammadfadhil0.calories.ui.pages.Login
 import com.muhammadfadhil0.calories.ui.pages.Profile
 import com.muhammadfadhil0.calories.ui.pages.SetPassword
+import com.muhammadfadhil0.calories.ui.pages.Plan
 import com.muhammadfadhil0.calories.ui.pages.Welcome
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import io.github.jan.supabase.auth.handleDeeplinks
@@ -171,19 +175,24 @@ private fun SignedInGate() {
     }
 }
 
-private enum class Stage { Loading, Welcome, App }
+private enum class Stage { Loading, Welcome, Plan, App }
 
 // How long a new phone waits for the first profile pull before assuming the account is new (e.g. offline).
 private const val ONBOARDED_WAIT_MS = 5_000L
 
-/** Welcome until the account is onboarded, then the app. */
+/** Welcome until the account is onboarded, then the AI plan choice (again if Pro ended), then the app. */
 @Composable
 private fun OnboardingGate(background: Modifier) {
     val onboarded by rememberOnboarded()
+    val (aiPlan, entitlement) = rememberAiPlanState().value
+    val context = LocalContext.current
+    // Keeps the cached entitlement fresh, so an ended voucher sends the user back to the Plan screen.
+    LaunchedEffect(Unit) { runCatching { AiPlanRepository(context).refreshEntitlement() } }
+    val proEnded = aiPlan == AiPlan.PRO && entitlement?.proActive == false
     var waitedTooLong by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(ONBOARDED_WAIT_MS); waitedTooLong = true }
     val stage = when (onboarded) {
-        true -> Stage.App
+        true -> if (aiPlan == null || proEnded) Stage.Plan else Stage.App
         false -> Stage.Welcome
         null -> if (waitedTooLong) Stage.Welcome else Stage.Loading
     }
@@ -195,9 +204,9 @@ private fun OnboardingGate(background: Modifier) {
         when (shown) {
             Stage.Loading -> Box(background, contentAlignment = Alignment.Center) { AppLoader() }
             Stage.Welcome -> Welcome(background)
+            Stage.Plan -> Plan(background)
             Stage.App -> {
                 // TEMPORARY: sample weigh-ins for reviewing the weight chart; remove with DummyWeights.kt.
-                val context = LocalContext.current
                 LaunchedEffect(Unit) { seedDummyWeights(context) }
                 CaloriesApp()
             }

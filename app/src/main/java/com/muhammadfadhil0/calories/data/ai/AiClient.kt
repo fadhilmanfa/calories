@@ -21,6 +21,9 @@ import com.anthropic.models.beta.messages.BetaOutputConfig
 import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.BetaTextBlockParam
 import com.anthropic.models.beta.messages.MessageCreateParams
+import com.muhammadfadhil0.calories.BuildConfig
+import com.muhammadfadhil0.calories.data.supabase
+import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -32,6 +35,9 @@ import java.net.URL
 
 /** A failure whose message is safe to show to the user as-is. */
 open class AiException(message: String) : Exception(message)
+
+/** The server refused a Pro/Free call: [reason] is "no_credits", "pro_limit" or "global_limit". */
+class AiLimitException(val reason: String, message: String) : AiException(message)
 
 /** One structured-output request to the provider chosen in Profile → AI & scan. */
 class AiRequest(
@@ -62,6 +68,17 @@ const val MAX_IMAGE_SIDE = 1024 // larger photos cost more tokens without improv
 
 /** Sends [request] and returns the AI's raw text (JSON, possibly wrapped). Every call is recorded in the AI log. */
 suspend fun requestAiJson(context: Context, request: AiRequest): String = withContext(Dispatchers.IO) {
+    // Pro and Free use the server's key; BYOK (or no plan chosen yet) uses the key from Profile.
+    val plans = AiPlanRepository(context)
+    val plan = plans.plan
+    if (plan?.usesServer == true) {
+        return@withContext try {
+            logged(context, "Calories AI", plan.label, request) { trace -> callServer(request, trace) }
+        } finally {
+            // Credits and today's count changed (or the server said why not); keep Profile in step.
+            runCatching { plans.refreshEntitlement() }
+        }
+    }
     // Same settings the AI & scan page writes.
     val settings = AiSettings(context)
     val apiKey = settings.apiKey.trim()
@@ -216,6 +233,36 @@ private fun callOpenAiCompatible(endpoint: String, apiKey: String, model: String
         JSONObject(response.body).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
     }.getOrElse { throw AiException(request.emptyMessage) }
     val text = if (message.isNull("content")) "" else message.optString("content")
+    if (text.isBlank()) throw AiException(request.emptyMessage)
+    return text
+}
+
+/** Pro/Free: the ai-proxy Edge Function runs the same request with the server's key. */
+private fun callServer(request: AiRequest, trace: AiTrace): String {
+    val token = supabase.auth.currentAccessTokenOrNull() ?: throw AiException("Sign in to use AI.")
+    val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/ai-proxy"
+    trace.request = "POST ai-proxy\n\n${request.logRequest}"
+    val body = JSONObject()
+        .put("feature", request.feature)
+        .put("system", request.system)
+        .put("user_text", request.userText)
+        .put("image_base64", request.image?.let { encodeJpeg(it) } ?: JSONObject.NULL)
+        .put("schema_name", request.schemaName)
+        .put("schema", JSONObject(request.schema))
+        .put("json_instruction", request.jsonInstruction)
+    val response = postJson(url, token, body)
+    trace.response = "HTTP ${response.code}\n${response.body}"
+    val json = runCatching { JSONObject(response.body) }.getOrNull()
+    val message = json?.optString("error").orEmpty()
+    when {
+        response.code in 200..299 -> Unit
+        response.code == 429 -> throw AiLimitException(json?.optString("reason").orEmpty(), message.ifEmpty { "Try again later." })
+        response.code == 401 -> throw AiException("Your session expired. Sign in again.")
+        json?.optString("reason") == "empty" -> throw AiException(request.emptyMessage)
+        message.isNotEmpty() -> throw AiException(message)
+        else -> throw AiException("The AI service had a problem (${response.code}). Try again.")
+    }
+    val text = json?.optString("text").orEmpty()
     if (text.isBlank()) throw AiException(request.emptyMessage)
     return text
 }

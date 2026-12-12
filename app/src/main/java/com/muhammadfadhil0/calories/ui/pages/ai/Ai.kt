@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +17,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.muhammadfadhil0.calories.data.ai.AiEntitlement
+import com.muhammadfadhil0.calories.data.ai.AiPlan
+import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.AiSettings
+import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
 import com.muhammadfadhil0.calories.data.ai.DEFAULT_MODEL
 import com.muhammadfadhil0.calories.data.ai.aiLogs
 import com.muhammadfadhil0.calories.ui.components.ChoiceSheet
@@ -25,6 +32,9 @@ import com.muhammadfadhil0.calories.ui.components.SettingsSubPage
 import com.muhammadfadhil0.calories.ui.components.TextSheet
 import com.muhammadfadhil0.calories.ui.components.Value
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
+import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun Ai(
@@ -34,7 +44,8 @@ fun Ai(
     bottomPadding: Dp = 0.dp,
     onOpenLog: () -> Unit = {}
 ) {
-    val settings = AiSettings(LocalContext.current)
+    val context = LocalContext.current
+    val settings = AiSettings(context)
     val logCount = aiLogs()?.size
     var apiKey by remember { mutableStateOf(settings.apiKey) }
     var provider by remember { mutableStateOf(settings.provider) }
@@ -44,8 +55,29 @@ fun Ai(
     // Label of the row being edited; null means no sheet is open.
     var editing by remember { mutableStateOf<String?>(null) }
     val closeSheet = { editing = null }
+    val plans = remember { AiPlanRepository(context) }
+    val (plan, entitlement) = rememberAiPlanState().value
+    var planMessage by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) { runCatching { plans.refreshEntitlement() } }
 
     when (editing) {
+        "Plan" -> ChoiceSheet("Plan", plan?.label ?: "", AiPlan.entries.map { it.label }, { label ->
+            val chosen = AiPlan.entries.first { it.label == label }
+            // Billing isn't wired yet: Pro can only be chosen while a voucher keeps it active.
+            if (chosen == AiPlan.PRO && entitlement?.proActive != true) {
+                planMessage = "Subscriptions are coming soon. Redeem a voucher to try Pro."
+            } else {
+                plans.plan = chosen
+                planMessage = null
+            }
+        }, closeSheet)
+        "Voucher" -> TextSheet(
+            title = "Redeem voucher", value = "", placeholder = "Voucher code",
+            hint = "Pro is added for the voucher's number of days.", secret = false,
+            onSave = { code -> scope.launch { planMessage = plans.redeemVoucher(code).message } },
+            onDismiss = closeSheet, isValid = { it.length >= 4 }
+        )
         "API key" -> TextSheet(
             title = "API key", value = apiKey, placeholder = "Paste your API key",
             hint = "Stored only on this device. Leave empty to remove.", secret = true,
@@ -73,7 +105,20 @@ fun Ai(
     }
 
     SettingsSubPage("AI & scan", onBack, modifier, topPadding, bottomPadding) {
-        Section("Meal photo analysis") {
+        Section("Plan") {
+            InfoRow("Plan", onClick = { editing = "Plan" }) { EditableValue(plan?.label ?: "Not chosen") }
+            planStatus(plan, entitlement)?.let { status ->
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                InfoRow("Status") { Value(status) }
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            InfoRow("Redeem voucher", onClick = { editing = "Voucher" }) { EditableValue("") }
+            planMessage?.let {
+                Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        // Pro and Free use the server's key, so these rows only matter for your own key.
+        if (plan == null || plan == AiPlan.BYOK) Section("Meal photo analysis") {
             // Only the last 4 characters are shown so the key isn't readable over the shoulder.
             InfoRow("API key", onClick = { editing = "API key" }) {
                 EditableValue(if (apiKey.isEmpty()) "Not set" else "••••" + apiKey.takeLast(4))
@@ -101,6 +146,20 @@ fun Ai(
             // Plain value, not EditableValue: this row opens a page rather than editing a setting.
             InfoRow("AI activity log", onClick = onOpenLog) { Value(logCount?.let { "$it entries" } ?: "") }
         }
+    }
+}
+
+/** One line under the plan: when Pro ends, today's use, or Free credits. */
+private fun planStatus(plan: AiPlan?, entitlement: AiEntitlement?): String? {
+    if (entitlement == null) return null
+    return when (plan) {
+        AiPlan.PRO -> if (entitlement.proActive) {
+            val until = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entitlement.proUntil!!))
+            val source = if (entitlement.proSource == "voucher") "Voucher" else "Subscription"
+            "$source until $until · ${entitlement.usedToday}/${entitlement.proDailyLimit} today"
+        } else "Ended"
+        AiPlan.FREE -> "${entitlement.credits} free ${if (entitlement.credits == 1) "scan" else "scans"} left"
+        else -> null
     }
 }
 

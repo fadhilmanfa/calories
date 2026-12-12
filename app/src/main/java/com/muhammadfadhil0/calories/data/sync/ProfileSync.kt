@@ -4,6 +4,8 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.muhammadfadhil0.calories.data.settingsPrefs
 import com.muhammadfadhil0.calories.data.akun.SEXES
+import com.muhammadfadhil0.calories.data.ai.AI_PLAN_KEY
+import com.muhammadfadhil0.calories.data.ai.AiPlan
 import com.muhammadfadhil0.calories.data.supabase
 import com.muhammadfadhil0.calories.data.tubuh.MealSchedule
 import com.muhammadfadhil0.calories.data.tubuh.PACES
@@ -17,7 +19,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.Locale
 
-/** A row of `public.profiles`: Account, Body & goal and Display settings. AI settings never leave the phone. */
+/** A row of `public.profiles`: Account, Body & goal and Display settings. AI settings never leave the phone, except the chosen AI plan. */
 // Every column is optional: a row created by the auth trigger only has defaults, and a missing
 // column must not fail the whole pull.
 @Serializable
@@ -40,6 +42,7 @@ private data class RemoteProfile(
     @SerialName("weigh_in_day") val weighInDay: Int? = null,
     @SerialName("weigh_in_time") val weighInTime: String? = null,
     val onboarded: Boolean? = null,
+    @SerialName("ai_plan") val aiPlan: String? = null,
     // Postgres `time`, e.g. "07:30:00".
     @SerialName("breakfast_start") val breakfastStart: String? = null,
     @SerialName("breakfast_end") val breakfastEnd: String? = null,
@@ -66,7 +69,7 @@ object ProfileSync {
 
     /** Prefs keys stored in `profiles`; cleared on sign-out. */
     val KEYS = listOf(
-        "name", "sex", "age", "birth_date", "height", "weight", "target_weight", "daily_goal", "daily_goal_auto", "activity", "pace", "protein_goal", "theme", "reminders", "weigh_in_day", "weigh_in_time", "onboarded"
+        "name", "sex", "age", "birth_date", "height", "weight", "target_weight", "daily_goal", "daily_goal_auto", "activity", "pace", "protein_goal", "theme", "reminders", "weigh_in_day", "weigh_in_time", "onboarded", AI_PLAN_KEY
     ) + MealSchedule.KEYS
 
     /** Called by every settings setter that Supabase should get. */
@@ -110,6 +113,7 @@ object ProfileSync {
             if (prefs.contains("weigh_in_day")) prefs.getInt("weigh_in_day", 1).takeIf { it in 1..7 }?.let { put("weigh_in_day", it) }
             if (prefs.contains("weigh_in_time")) put("weigh_in_time", prefs.getInt("weigh_in_time", 0).toPgTime())
             if (prefs.contains("onboarded")) put("onboarded", prefs.getBoolean("onboarded", false))
+            AiPlan.from(prefs.getString(AI_PLAN_KEY, null))?.let { put("ai_plan", it.id) }
             MealSchedule.KEYS.filter(prefs::contains).forEach { put(it, prefs.getInt(it, 0).toPgTime()) }
         }
         if (body.isEmpty()) {
@@ -156,6 +160,7 @@ object ProfileSync {
             row.weighInTime?.toMinutes()?.let { putInt("weigh_in_time", it) }
             // A server without the column yet means an account from before Welcome existed.
             putBoolean("onboarded", row.onboarded ?: true)
+            AiPlan.from(row.aiPlan)?.let { putString(AI_PLAN_KEY, it.id) }
             row.mealTimes.forEach { (key, time) -> time?.toMinutes()?.let { putInt(key, it) } }
         }.apply()
     }

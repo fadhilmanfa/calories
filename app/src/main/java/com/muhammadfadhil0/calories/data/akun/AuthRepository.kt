@@ -5,6 +5,7 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.muhammadfadhil0.calories.data.ai.AI_ENTITLEMENT_KEYS
 import com.muhammadfadhil0.calories.BuildConfig
 import com.muhammadfadhil0.calories.data.AUTH_HOST
 import com.muhammadfadhil0.calories.data.AUTH_SCHEME
@@ -192,7 +193,7 @@ object AuthRepository {
             prefs.edit().apply {
                 (ProfileSync.KEYS + ProfileSync.DIRTY_KEY + ProfileSync.USER_KEY + FoodSync.CURSOR_KEY +
                     SyncWorker.LAST_UID + SyncWorker.LAST_SYNC_ERROR + PASSWORD_RECOVERY_KEY +
-                    ACCOUNT_DELETING_KEY).forEach(::remove)
+                    ACCOUNT_DELETING_KEY + AI_ENTITLEMENT_KEYS).forEach(::remove)
                 prefs.all.keys.filter { it.startsWith(FoodSync.CURSOR_PREFIX) || it.startsWith(WeightSync.CURSOR_PREFIX) }
                     .forEach(::remove)
                 // The API key belongs to the person, not the app; never keep it for the next account.
