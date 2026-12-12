@@ -31,10 +31,11 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = envKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
   const serviceKey = envKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
-  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
+  // Trimmed: a key pasted with a trailing space or newline gets a 401 from Midtrans.
+  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY")?.trim();
   if (!url || !anonKey || !serviceKey) return json({ error: "Function is not configured" }, 500);
   if (!serverKey) return json({ error: "Payments aren't set up yet. Try again later." }, 503);
-  const production = Deno.env.get("MIDTRANS_PRODUCTION") === "true";
+  const production = Deno.env.get("MIDTRANS_PRODUCTION")?.trim() === "true";
 
   const asUser = createClient(url, anonKey, {
     global: { headers: { Authorization: authorization } },
@@ -92,7 +93,10 @@ Deno.serve(async (req) => {
   }
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.redirect_url) {
-    console.error("snap error", response.status, JSON.stringify(body).slice(0, 500));
+    // Only the key's kind is logged (e.g. "SB-Mid-server-"), never the key itself.
+    const keyKind = serverKey.match(/^(SB-)?Mid-(server|client)-/)?.[0] ?? "unknown";
+    console.error("snap error", response.status, production ? "production" : "sandbox", keyKind,
+      JSON.stringify(body).slice(0, 500));
     await admin.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("order_id", orderId);
     return json({ error: "Could not start the payment. Try again." }, 502);
   }

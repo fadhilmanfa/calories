@@ -38,9 +38,10 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const serviceKey = envKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
-  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY");
+  // Trimmed: a key pasted with a trailing space or newline gets a 401 from Midtrans.
+  const serverKey = Deno.env.get("MIDTRANS_SERVER_KEY")?.trim();
   if (!url || !serviceKey || !serverKey) return json({ error: "Function is not configured" }, 500);
-  const production = Deno.env.get("MIDTRANS_PRODUCTION") === "true";
+  const production = Deno.env.get("MIDTRANS_PRODUCTION")?.trim() === "true";
 
   let note: Record<string, string>;
   try {
