@@ -17,6 +17,10 @@
     <string name="welcome_fill_required">Isi kolom yang wajib untuk melanjutkan.</string>
     <string name="welcome_get_started">Mulai</string>
     <string name="welcome_required">Wajib</string>
+    <string name="welcome_hello">Halo</string>
+    <string name="welcome_intro_body">Cara mudah mencatat apa yang kamu makan dan mencapai targetmu.</string>
+    <string name="welcome_next">Lanjut</string>
+    <string name="welcome_form_title">Atur targetmu</string>
     <string name="body_protein_goal">Target protein</string>
     <string name="body_protein_auto">%1$d g (otomatis)</string>
     <string name="body_use_auto_protein">Pakai target protein otomatis</string>

@@ -37,4 +37,5 @@
     <string name="voucher_used_up">Kuota voucher ini sudah habis.</string>
     <string name="voucher_too_many">Terlalu banyak percobaan. Coba lagi dalam satu jam.</string>
     <string name="voucher_invalid">Kode voucher tidak valid.</string>
+    <string name="plan_not_now">Nanti saja</string>
 </resources>

@@ -25,10 +25,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -49,14 +46,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import android.content.Context
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import android.text.format.DateFormat
@@ -292,34 +290,76 @@ fun DecimalSheet(
     }
 }
 
-/** Birthday picker; [value] and the saved value are ISO dates ("1999-03-12"), empty when unknown. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Birthday typed as numbers, DD/MM/YYYY (the slashes are added as you type). [value] and the saved
+ * value are ISO dates ("1999-03-12"), empty when unknown.
+ */
 @Composable
 fun BirthDateSheet(value: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
-    val today = LocalDate.now()
-    // DatePicker works in UTC midnight millis.
-    val initial = runCatching { LocalDate.parse(value) }.getOrNull() ?: today.minusYears(25)
-    val state = rememberDatePickerState(
-        initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        yearRange = 1900..today.year,
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) =
-                utcTimeMillis <= today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        }
-    )
+    val initial = runCatching { LocalDate.parse(value) }.getOrNull()
+    // Only the 8 digits are kept; the slashes are drawn by DateSlashes.
+    var digits by rememberSaveable { mutableStateOf(initial?.format(DateTimeFormatter.ofPattern("ddMMyyyy")) ?: "") }
+    val date = parseBirthDigits(digits)
+    val complete = digits.length == 8
+    val focus = remember { FocusRequester() }
+
     EditSheet(stringResource(R.string.edit_birthday), onDismiss) { close ->
-        DatePicker(state = state, title = null, headline = null, showModeToggle = true)
-        Button(
-            onClick = {
-                state.selectedDateMillis?.let {
-                    onSave(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString())
-                }
-                close()
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        OutlinedTextField(
+            value = digits,
+            onValueChange = { digits = it.filter(Char::isDigit).take(8) },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            singleLine = true,
+            placeholder = { Text(stringResource(R.string.edit_birthday_format)) },
+            isError = complete && date == null,
+            supportingText = {
+                Text(stringResource(if (complete && date == null) R.string.edit_birthday_invalid else R.string.edit_birthday_format))
             },
-            enabled = state.selectedDateMillis != null,
+            visualTransformation = DateSlashes,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+        )
+        Button(
+            onClick = { date?.let { onSave(it.toString()) }; close() },
+            enabled = date != null,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
         ) { Text(stringResource(R.string.common_save)) }
+    }
+}
+
+/** "12031999" → 12 March 1999; null if incomplete, not a real date, in the future or before 1900. */
+private fun parseBirthDigits(digits: String, today: LocalDate = LocalDate.now()): LocalDate? {
+    if (digits.length != 8) return null
+    val date = runCatching {
+        LocalDate.of(digits.substring(4).toInt(), digits.substring(2, 4).toInt(), digits.substring(0, 2).toInt())
+    }.getOrNull() ?: return null
+    return date.takeIf { it.year >= 1900 && !it.isAfter(today) }
+}
+
+/** Shows "12031999" as "12/03/1999"; a slash appears after the day and month digits. */
+private object DateSlashes : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        val out = buildString {
+            raw.forEachIndexed { i, c ->
+                append(c)
+                if ((i == 1 || i == 3) && i < raw.lastIndex) append('/')
+            }
+        }
+        val mapping = object : OffsetMapping {
+            override fun originalToTransformed(offset: Int) = offset + when {
+                offset > 4 -> 2
+                offset > 2 -> 1
+                else -> 0
+            }.coerceAtMost(out.length - offset).coerceAtLeast(0)
+
+            override fun transformedToOriginal(offset: Int) = (offset - when {
+                offset > 5 -> 2
+                offset > 2 -> 1
+                else -> 0
+            }).coerceIn(0, raw.length)
+        }
+        return TransformedText(AnnotatedString(out), mapping)
     }
 }
 
@@ -351,4 +391,10 @@ fun formatBirthDate(iso: String, age: Int?, empty: String = stringResource(R.str
 @Composable
 private fun TimeRangeSheetPreview() {
     CaloriesTheme(dynamicColor = false) { TimeRangeSheet("Breakfast", 4 * 60, 11 * 60, { _, _ -> }, {}) }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun BirthDateSheetPreview() {
+    CaloriesTheme(dynamicColor = false) { BirthDateSheet("1999-03-12", {}, {}) }
 }

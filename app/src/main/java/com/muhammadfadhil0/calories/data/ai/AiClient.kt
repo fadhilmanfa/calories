@@ -69,6 +69,8 @@ const val MAX_IMAGE_SIDE = 1024 // larger photos cost more tokens without improv
 
 /** Sends [request] and returns the AI's raw text (JSON, possibly wrapped). Every call is recorded in the AI log. */
 suspend fun requestAiJson(context: Context, request: AiRequest): String = withContext(Dispatchers.IO) {
+    // AI is for signed-in users only, BYOK included; the UI asks for sign-in before getting here.
+    if (supabase.auth.currentSessionOrNull() == null) throw AiException(context.getString(R.string.aierr_sign_in))
     // Pro and Free use the server's key; BYOK (or no plan chosen yet) uses the key from Profile.
     val plans = AiPlanRepository(context)
     val plan = plans.plan

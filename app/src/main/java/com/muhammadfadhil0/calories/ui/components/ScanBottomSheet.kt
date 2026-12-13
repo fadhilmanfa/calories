@@ -12,6 +12,13 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.content.res.Resources
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.foundation.ScrollState
+import androidx.compose.animation.core.tween
+import com.muhammadfadhil0.calories.data.Ingredient
+import com.muhammadfadhil0.calories.data.tampilan.AppTour
 import com.muhammadfadhil0.calories.data.sync.SyncWorker
 import java.util.UUID
 import android.widget.Toast
@@ -56,15 +63,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -123,7 +130,7 @@ private const val FOOD_FRAMES_NEEDED = 5 // consecutive hits, so a passing glimp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanBottomSheet(onDismiss: () -> Unit) {
+fun ScanBottomSheet(onDismiss: () -> Unit, demo: Boolean = false) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var hasPermission by remember {
@@ -136,7 +143,8 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
         hasPermission = it
     }
     LaunchedEffect(Unit) {
-        if (!hasPermission) launcher.launch(Manifest.permission.CAMERA)
+        // The practice scan uses a sample photo, so it never needs the camera.
+        if (!demo && !hasPermission) launcher.launch(Manifest.permission.CAMERA)
     }
 
     var state by remember { mutableStateOf<ScanState>(ScanState.Camera) }
@@ -145,8 +153,20 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
     var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
+    if (demo && state == ScanState.Camera) LaunchedEffect(Unit) {
+        // "Finds" the food in the sample photo, like auto-capture would.
+        delay(DEMO_DETECT_MS)
+        val photo = withContext(Dispatchers.IO) { BitmapFactory.decodeResource(resources, R.drawable.tour_meal) }
+        state = ScanState.Analyzing(photo)
+    }
+
     (state as? ScanState.Analyzing)?.let { analyzing ->
         LaunchedEffect(analyzing) {
+            if (demo) {
+                delay(DEMO_ANALYZE_MS)
+                state = ScanState.Result(analyzing.photo, sampleAnalysis(resources))
+                return@LaunchedEffect
+            }
             state = try {
                 ScanState.Result(analyzing.photo, analyzeFood(context, analyzing.photo))
             } catch (e: PhotoRejectedException) {
@@ -172,11 +192,12 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
             onFoodDetected = { state = ScanState.Analyzing(it) },
             onRetake = { state = ScanState.Camera },
             autoCapture = autoCapture,
+            demo = demo,
             onSave = { toSave ->
                 saving = true
                 scope.launch {
                     try {
-                        saveScan(context, toSave)
+                        saveScan(context, toSave, demo)
                         onDismiss()
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
@@ -189,7 +210,8 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
     }
 }
 
-private suspend fun saveScan(context: Context, toSave: ScanToSave) {
+/** A [demo] meal stays on this phone (never queued for sync) and is removed when the tour ends. */
+private suspend fun saveScan(context: Context, toSave: ScanToSave, demo: Boolean = false) {
     val (photo, analysis, mealType) = toSave
     val now = System.currentTimeMillis()
     val uuid = UUID.randomUUID().toString()
@@ -206,11 +228,30 @@ private suspend fun saveScan(context: Context, toSave: ScanToSave) {
             carbsG = analysis.carbsG,
             fatG = analysis.fatG,
             photoPath = file.path,
-            itemsJson = analysis.items.toJson()
+            itemsJson = analysis.items.toJson(),
+            pendingSync = !demo
         )
     )
-    SyncWorker.request(context)
+    if (demo) AppTour.rememberDemoMeal(context, uuid) else SyncWorker.request(context)
 }
+
+private const val DEMO_DETECT_MS = 1_200L
+private const val DEMO_ANALYZE_MS = 1_600L
+
+/** Made-up result for the sample photo in the practice scan. */
+private fun sampleAnalysis(resources: Resources) = FoodAnalysis(
+    name = resources.getString(R.string.tour_sample_name),
+    kcal = 560,
+    proteinG = 24,
+    carbsG = 68,
+    fatG = 20,
+    items = listOf(
+        Ingredient(resources.getString(R.string.tour_sample_rice), 250, 390),
+        Ingredient(resources.getString(R.string.tour_sample_fish), 50, 70),
+        Ingredient(resources.getString(R.string.tour_sample_egg), 30, 45),
+        Ingredient(resources.getString(R.string.tour_sample_crackers), 12, 55)
+    )
+)
 
 @Composable
 private fun ScanSheetContent(
@@ -221,13 +262,15 @@ private fun ScanSheetContent(
     onFoodDetected: (Bitmap) -> Unit,
     onRetake: () -> Unit,
     onSave: (ScanToSave) -> Unit,
-    autoCapture: Boolean = true
+    autoCapture: Boolean = true,
+    demo: Boolean = false
 ) {
+    val scroll = rememberScrollState()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .imePadding() // keeps the edit fields above the keyboard
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
@@ -240,9 +283,9 @@ private fun ScanSheetContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         when (state) {
-            ScanState.Camera -> CameraStep(hasPermission, autoCapture, onRequestPermission, onFoodDetected)
+            ScanState.Camera -> if (demo) DemoCameraStep() else CameraStep(hasPermission, autoCapture, onRequestPermission, onFoodDetected)
             is ScanState.Analyzing -> AnalyzingStep(state.photo)
-            is ScanState.Result -> ResultStep(state, saving, onRetake, onSave)
+            is ScanState.Result -> ResultStep(state, saving, onRetake, onSave, demo, scroll)
             is ScanState.Error -> ErrorStep(message = state.message, onRetry = onRetake)
             is ScanState.Rejected -> RejectedStep(state, onRetake)
         }
@@ -315,6 +358,27 @@ private fun CameraStep(
     }
 }
 
+/** Stands in for the camera in the practice scan: the sample photo, as if the camera were on it. */
+@Composable
+private fun DemoCameraStep() {
+    PhotoFrame {
+        Image(
+            painter = painterResource(R.drawable.tour_meal),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+    Spacer(modifier = Modifier.height(24.dp))
+    Text(
+        text = stringResource(R.string.tour_detecting),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnalyzingStep(photo: Bitmap) {
@@ -340,7 +404,14 @@ private fun AnalyzingStep(photo: Bitmap) {
 }
 
 @Composable
-private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -> Unit, onSave: (ScanToSave) -> Unit) {
+private fun ResultStep(
+    result: ScanState.Result,
+    saving: Boolean,
+    onRetake: () -> Unit,
+    onSave: (ScanToSave) -> Unit,
+    demo: Boolean = false,
+    scroll: ScrollState? = null
+) {
     val analysis = result.analysis
     val context = LocalContext.current
     val inPreview = LocalInspectionMode.current
@@ -351,6 +422,13 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
     }
     // Edits live only in this step: Save stores them directly, Retake throws them away.
     var editing by rememberSaveable { mutableStateOf(false) }
+    // Practice scan: points at Edit first, then at Save once Edit was tapped.
+    var editShown by rememberSaveable { mutableStateOf(false) }
+    // Practice scan: Save sits below the edit form, so glide down to it once Edit was tapped.
+    if (demo && editShown && scroll != null) LaunchedEffect(Unit) {
+        delay(400) // lets the edit form lay out, so the bottom is where Save really is
+        scroll.animateScrollTo(scroll.maxValue, tween(1_500, easing = FastOutSlowInEasing))
+    }
     var draft by rememberSaveable(stateSaver = MealDraft.Saver) {
         mutableStateOf(
             MealDraft.of(
@@ -379,7 +457,11 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { editing = true }, enabled = !saving) {
+            TextButton(
+                onClick = { editing = true; editShown = true },
+                enabled = !saving,
+                modifier = Modifier.tourPulse(demo && !editShown)
+            ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
                     contentDescription = null,
@@ -389,6 +471,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
                 Text(stringResource(R.string.common_edit))
             }
         }
+        if (demo && !editShown) TourTip(stringResource(R.string.tour_edit_hint))
         Text(draft.name, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
             text = "${draft.kcalValue} kcal",
@@ -447,8 +530,13 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
         }
     }
     Spacer(modifier = Modifier.height(16.dp))
+    if (demo && editShown) {
+        TourTip(stringResource(R.string.tour_save_hint))
+        Spacer(modifier = Modifier.height(12.dp))
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedButton(onClick = onRetake, enabled = !saving, modifier = Modifier.weight(1f), shape = CircleShape) {
+        // The practice scan has no camera to go back to.
+        OutlinedButton(onClick = onRetake, enabled = !saving && !demo, modifier = Modifier.weight(1f), shape = CircleShape) {
             Text(stringResource(R.string.scan_retake))
         }
         Button(
@@ -463,8 +551,8 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
                 )
                 onSave(ScanToSave(result.photo, edited, draft.mealType))
             },
-            enabled = !saving && draft.valid,
-            modifier = Modifier.weight(1f),
+            enabled = !saving && draft.valid && (!demo || editShown),
+            modifier = Modifier.weight(1f).tourPulse(demo && editShown && !saving),
             shape = CircleShape
         ) {
             Text(stringResource(if (saving) R.string.common_saving else R.string.common_save))

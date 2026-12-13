@@ -10,7 +10,7 @@
     <string name="akun_your_name">Your name</string>
     <string name="akun_name_hint">Shown on your profile.</string>
     <string name="akun_sign_out_title">Sign out?</string>
-    <string name="akun_sign_out_body">Your meals stay saved to your account. Meals that haven\'t synced yet, AI logs and recommendations, and your AI API key will be deleted from this phone.</string>
+    <string name="akun_sign_out_body">Your meals stay saved to your account. This phone goes back to an empty guest profile: meals that haven\'t synced yet, AI logs and recommendations, and your AI API key will be deleted from it.</string>
     <string name="akun_sign_out">Sign out</string>
     <string name="akun_delete_title">Delete account?</string>
     <string name="akun_delete_body">This permanently deletes your account, meals, photos and settings from the server. It can\'t be undone.</string>
@@ -34,6 +34,9 @@
     <string name="notif_off_title">Notifications are off</string>
     <string name="notif_off_body">Calories can\'t show reminders until notifications are allowed for this app.</string>
     <string name="notif_allow">Allow notifications</string>
+    <string name="notif_permission_title">Turn on reminders?</string>
+    <string name="notif_permission_body">Calories can remind you once a week to log your weight, so your daily goal stays accurate.</string>
+    <string name="notif_permission_later">Not now</string>
     <string name="about_version">Version</string>
     <string name="about_check_updates">Check for updates</string>
     <string name="about_update_available">Update available</string>
@@ -41,9 +44,10 @@
     <string name="about_check_failed">Couldn\'t check, try again</string>
     <string name="about_checking">Checking…</string>
     <string name="about_privacy">Privacy policy</string>
-    <string name="about_not_published">Not published yet</string>
     <string name="common_open">Open</string>
     <string name="notif_channel_name">Weigh-in reminders</string>
     <string name="notif_channel_description">A weekly nudge to log your weight</string>
     <string name="notif_weigh_in_text">Log this week\'s weight so your daily goal stays accurate.</string>
+    <string name="profile_guest_body">Sign in to keep your data safe and get AI help when logging meals.</string>
+    <string name="akun_guest_body">Your meals and settings are saved only on this phone. Sign in to back them up and use AI.</string>
 </resources>

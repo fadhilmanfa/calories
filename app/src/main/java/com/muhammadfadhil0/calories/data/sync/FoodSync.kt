@@ -52,16 +52,18 @@ object FoodSync {
     fun cursorKey(uid: String) = "$CURSOR_PREFIX$uid"
 
     /** Sends every pending row; a row edited again during the push stays pending for the next run. */
-    suspend fun push(context: Context, uid: String) {
+    suspend fun push(context: Context, uid: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
         val dao = AppDatabase.get(context).foodDao()
         val bucket = supabase.storage.from(MEAL_PHOTOS_BUCKET)
-        for (entry in dao.pending()) {
+        val pending = dao.pending()
+        pending.forEachIndexed { index, entry ->
+            onProgress(index, pending.size)
             try {
                 if (entry.deleted) {
                     supabase.from(TABLE).upsert(entry.toRemote(uid, entry.remotePhoto, deletedAt = Instant.now().toString()))
                     entry.remotePhoto?.let { path -> runCatching { bucket.delete(path) } }
                     dao.hardDelete(entry.id)
-                    continue
+                    return@forEachIndexed
                 }
                 var remotePhoto = entry.remotePhoto
                 val local = File(entry.photoPath)
@@ -89,6 +91,7 @@ object FoodSync {
                 Log.w(TAG, "Skipping rejected entry ${entry.uuid} (HTTP ${e.statusCode})", e)
             }
         }
+        onProgress(pending.size, pending.size)
     }
 
     /** Fetches rows changed since the last pull. Rows with local edits not yet pushed are left alone. */

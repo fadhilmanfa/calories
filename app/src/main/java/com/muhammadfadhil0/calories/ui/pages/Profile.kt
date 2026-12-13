@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -33,11 +35,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.data.akun.AkunRepository
+import com.muhammadfadhil0.calories.ui.components.AuthActions
+import com.muhammadfadhil0.calories.ui.components.LocalAuth
 import com.muhammadfadhil0.calories.ui.components.SettingsEntry
 import com.muhammadfadhil0.calories.ui.components.SettingsGroup
 import com.muhammadfadhil0.calories.ui.components.SettingsTone
@@ -88,6 +93,7 @@ fun Profile(modifier: Modifier = Modifier, topPadding: Dp = 0.dp, bottomPadding:
 @Composable
 private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, onOpen: (ProfileSection) -> Unit) {
     val name = AkunRepository(LocalContext.current).name
+    val auth = LocalAuth.current
 
     Column(
         modifier = modifier
@@ -111,6 +117,7 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
             }
         }
         Text(text = displayName(name), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        if (!auth.signedIn) GuestSignIn(onSignIn = auth.openLogin)
 
         SettingsGroup(
             listOf(
@@ -120,7 +127,7 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
             )
         )
         SettingsGroup(
-            listOf(SettingsEntry(R.drawable.ic_spark, stringResource(R.string.ai_title), stringResource(R.string.profile_ai_sub), SettingsTone.TERTIARY) { onOpen(ProfileSection.AI) })
+            listOf(SettingsEntry(R.drawable.ic_spark, stringResource(R.string.ai_title), stringResource(R.string.profile_ai_sub), SettingsTone.TERTIARY) { auth.requestAi { onOpen(ProfileSection.AI) } })
         )
         SettingsGroup(
             listOf(
@@ -128,6 +135,30 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
                 SettingsEntry(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.profile_about_sub), SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
             )
         )
+    }
+}
+
+/** Guests keep everything on this phone; signing in backs it up and unlocks AI. */
+@Composable
+private fun GuestSignIn(onSignIn: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(R.string.profile_guest_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Button(onClick = onSignIn, shape = CircleShape) { Text(stringResource(R.string.login_sign_in)) }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ProfileGuestPreview() {
+    CaloriesTheme(dynamicColor = false) {
+        CompositionLocalProvider(LocalAuth provides AuthActions(signedIn = false, aiReady = false, openLogin = {}, requestAi = {})) {
+            Profile()
+        }
     }
 }
 

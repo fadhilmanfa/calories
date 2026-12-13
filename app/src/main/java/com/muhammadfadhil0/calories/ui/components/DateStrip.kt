@@ -1,5 +1,8 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.BorderStroke
 import android.view.SoundEffectConstants
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -167,6 +170,7 @@ fun DateStrip(
         ) {
             itemsIndexed(days, key = { _, day -> day }) { index, day ->
                 val selected = index == centred
+                val isToday = index == TODAY_CARD_INDEX
                 Card(
                     onClick = { dialTo(index) },
                     modifier = Modifier
@@ -190,11 +194,16 @@ fun DateStrip(
                             translationX = packed - t * half
                         },
                     shape = CircleShape,
+                    // Today keeps a ring and primary text when another day is picked, so it's easy to find again.
+                    border = if (isToday && !selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                     colors = CardDefaults.cardColors(
                         containerColor = if (selected) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurface
+                        contentColor = when {
+                            selected -> MaterialTheme.colorScheme.onPrimary
+                            isToday -> MaterialTheme.colorScheme.primary
+                            else -> MaterialTheme.colorScheme.onSurface
+                        }
                     )
                 ) {
                     Column(
@@ -205,8 +214,9 @@ fun DateStrip(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = weekday.format(day),
-                            style = MaterialTheme.typography.labelMedium
+                            text = if (isToday) stringResource(R.string.common_today) else weekday.format(day),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1
                         )
                         Text(
                             text = Calendar.getInstance().apply { timeInMillis = day }

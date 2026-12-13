@@ -17,6 +17,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.muhammadfadhil0.calories.BuildConfig
+import com.muhammadfadhil0.calories.data.tampilan.isIndonesian
 import com.muhammadfadhil0.calories.data.update.UpdateChecker
 import com.muhammadfadhil0.calories.ui.components.InfoRow
 import com.muhammadfadhil0.calories.ui.components.Section
@@ -33,9 +34,11 @@ fun Tentang(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
-    val openPrivacy: (() -> Unit)? = if (PRIVACY_POLICY_URL.isEmpty()) null else ({
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
-    })
+    val openPrivacy: () -> Unit = {
+        // The page shows English or Indonesian; ask for the app's language.
+        val lang = if (isIndonesian(context)) "id" else "en"
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$PRIVACY_POLICY_URL?lang=$lang")))
+    }
     SettingsSubPage(stringResource(R.string.about_title), onBack, modifier, topPadding, bottomPadding) {
         Section("Calories") {
             InfoRow(stringResource(R.string.about_version)) { Value(BuildConfig.VERSION_NAME) }
@@ -52,14 +55,14 @@ fun Tentang(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 
                 }
             })) { Value(if (checking) stringResource(R.string.about_checking) else status) }
             InfoRow(stringResource(R.string.about_privacy), onClick = openPrivacy) {
-                Value(stringResource(if (PRIVACY_POLICY_URL.isEmpty()) R.string.about_not_published else R.string.common_open))
+                Value(stringResource(R.string.common_open))
             }
         }
     }
 }
 
-// TODO: set the published policy URL. Left empty on purpose instead of inventing one.
-private const val PRIVACY_POLICY_URL = ""
+// GitHub Pages, served from docs/privacy in this repo.
+private const val PRIVACY_POLICY_URL = "https://fadhilmanfa.github.io/calories/privacy/"
 
 @Preview(showBackground = true)
 @Composable

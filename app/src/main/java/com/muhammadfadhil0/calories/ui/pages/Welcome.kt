@@ -1,6 +1,20 @@
 package com.muhammadfadhil0.calories.ui.pages
 
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.text.style.TextAlign
+import com.muhammadfadhil0.calories.ui.components.AppIcon
+import com.muhammadfadhil0.calories.ui.components.NotificationPermissionSheet
 import com.muhammadfadhil0.calories.ui.components.sexLabel
 import com.muhammadfadhil0.calories.ui.components.mealTypeLabel
 import com.muhammadfadhil0.calories.ui.components.activityLabel
@@ -30,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.muhammadfadhil0.calories.BuildConfig
+import com.muhammadfadhil0.calories.data.tampilan.AppTour
 import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.data.akun.AkunRepository
 import com.muhammadfadhil0.calories.data.akun.SEXES
@@ -66,13 +82,92 @@ import com.muhammadfadhil0.calories.ui.components.formatTimeOfDay
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 
 /**
- * First screen of a new account. Sex, age, height, weight and target weight must be entered (the
- * stored defaults aren't the user's), so they start empty; they also drive the automatic daily
- * goal. Activity, pace and meal times keep their defaults.
- * Edits are saved as they are made; MainActivity watches the onboarded flag and swaps in the app.
+ * First screen of a new user: a short greeting, then [WelcomeForm]. Back on the form returns to the
+ * greeting; MainActivity watches the onboarded flag and swaps in the app.
  */
 @Composable
 fun Welcome(modifier: Modifier = Modifier) {
+    var introDone by rememberSaveable { mutableStateOf(false) }
+    // Keeps what was typed in the form when going back to the greeting and forward again.
+    val saveable = rememberSaveableStateHolder()
+    BackHandler(enabled = introDone) { introDone = false }
+    AnimatedContent(
+        targetState = introDone,
+        modifier = modifier.fillMaxSize(),
+        transitionSpec = {
+            val dir = if (targetState) 1 else -1
+            (fadeIn(tween(210, delayMillis = 90)) + slideInHorizontally(tween(300)) { dir * it / 8 })
+                .togetherWith(fadeOut(tween(90)) + slideOutHorizontally(tween(300)) { -dir * it / 8 })
+        },
+        label = "welcomeStep"
+    ) { onForm ->
+        saveable.SaveableStateProvider(onForm) {
+            if (onForm) WelcomeForm() else WelcomeIntro(onNext = { introDone = true })
+        }
+    }
+}
+
+@Composable
+private fun WelcomeIntro(onNext: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = 24.dp, vertical = 8.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            AppIcon(size = 96.dp)
+            Spacer(Modifier.height(32.dp))
+            Text(
+                text = stringResource(R.string.welcome_hello),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = stringResource(R.string.welcome_title),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.welcome_intro_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        Button(onClick = onNext, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
+            Text(stringResource(R.string.welcome_next))
+        }
+        Text(
+            text = BuildConfig.VERSION_NAME,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp)
+        )
+    }
+}
+
+/**
+ * Sex, age, height, weight and target weight must be entered (the stored defaults aren't the
+ * user's), so they start empty; they also drive the automatic daily goal. Activity, pace and meal
+ * times keep their defaults. Edits are saved as they are made.
+ */
+@Composable
+private fun WelcomeForm(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val repo = remember { TubuhRepository(context) }
     val akun = remember { AkunRepository(context) }
@@ -99,17 +194,28 @@ fun Welcome(modifier: Modifier = Modifier) {
         // The starting weight is the first point on the weight chart.
         scope.launch {
             logWeight(context, weight.toDouble())
+            // Set before onboarded, which swaps in Home: the tour must already be waiting there.
+            AppTour.markPending(context)
             repo.onboarded = true
         }
     }
-    // The weekly weigh-in reminder is on by default, so ask once here; the app goes on either way.
+    // The weekly weigh-in reminder is on by default, so ask once here, after a sheet that says what
+    // it's for; the app goes on either way.
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { complete() }
+    var showNotificationSheet by rememberSaveable { mutableStateOf(false) }
     val finish: () -> Unit = {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !WeighInReminder.canPost(context)) {
-            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            showNotificationSheet = true
         } else {
             complete()
         }
+    }
+    if (showNotificationSheet) {
+        NotificationPermissionSheet(
+            onAllow = { askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
+            onLater = complete,
+            onDismiss = { showNotificationSheet = false }
+        )
     }
 
     val heightCm = height.toDoubleOrNull()?.takeIf { it > 0 }
@@ -172,7 +278,7 @@ fun Welcome(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = stringResource(R.string.welcome_title),
+                text = stringResource(R.string.welcome_form_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -276,4 +382,10 @@ private fun RequiredValue(value: String, unit: String) {
 @Composable
 private fun WelcomePreview() {
     CaloriesTheme(dynamicColor = false) { Welcome() }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun WelcomeFormPreview() {
+    CaloriesTheme(dynamicColor = false) { WelcomeForm() }
 }

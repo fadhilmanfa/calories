@@ -41,4 +41,9 @@
     <string name="scan_unreadable_photo">We couldn\'t analyze this photo.</string>
     <string name="scan_fallback_name">Meal</string>
     <string name="manual_not_food">That doesn\'t look like a food or drink.</string>
+    <string name="manual_add_title">Add a meal</string>
+    <string name="manual_ai_button">Too lazy to count calories?</string>
+    <string name="manual_ai_body">Describe what you ate and AI fills in calories and macros.</string>
+    <string name="manual_ai_sign_in">Sign in and let AI fill in</string>
+    <string name="manual_type_instead">Type it in</string>
 </resources>

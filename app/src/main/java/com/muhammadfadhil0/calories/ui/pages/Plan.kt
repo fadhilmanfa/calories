@@ -49,9 +49,9 @@ import com.muhammadfadhil0.calories.ui.components.VoucherCodeSheet
 import com.muhammadfadhil0.calories.ui.components.rememberProPurchase
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 
-/** Shown after Welcome, and again when Pro ends: how AI scans are paid for. */
+/** Shown after signing in, and when an AI feature is used without a usable plan: how AI is paid for. */
 @Composable
-fun Plan(modifier: Modifier = Modifier) {
+fun Plan(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val repo = remember { AiPlanRepository(context) }
     val (_, entitlement) = rememberAiPlanState().value
@@ -82,6 +82,7 @@ fun Plan(modifier: Modifier = Modifier) {
         onRedeem = { voucherOpen = true },
         // Pro not active yet: pay first; the gate moves on by itself once the server confirms it.
         onContinue = { if (selected == AiPlan.PRO && !proActive) purchase.start() else repo.plan = selected },
+        onBack = onBack,
         modifier = modifier
     )
 }
@@ -97,6 +98,7 @@ private fun PlanContent(
     message: String?,
     onRedeem: () -> Unit,
     onContinue: () -> Unit,
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val paying = selected == AiPlan.PRO && !proActive
@@ -157,6 +159,8 @@ private fun PlanContent(
                 )
             }
             TextButton(onClick = onRedeem, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plan_have_voucher)) }
+            // The app works without AI, so choosing can wait; AI features bring the user back here.
+            onBack?.let { TextButton(onClick = it, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plan_not_now)) } }
         }
     }
 }
@@ -207,7 +211,7 @@ private fun PlanPreview() {
         PlanContent(
             selected = AiPlan.PRO, onSelect = {}, proActive = false, proDailyLimit = 50,
             proPrice = "Rp25.000 for 30 days", busy = false, message = null,
-            onRedeem = {}, onContinue = {}
+            onRedeem = {}, onContinue = {}, onBack = {}
         )
     }
 }

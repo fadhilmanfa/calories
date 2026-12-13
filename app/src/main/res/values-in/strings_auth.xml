@@ -3,7 +3,6 @@
     <string name="login_create_title">Buat akunmu</string>
     <string name="login_create_subtitle">Mulai catat kalori hanya dalam beberapa detik.</string>
     <string name="login_welcome_title">Selamat datang kembali</string>
-    <string name="login_welcome_subtitle">Masuk untuk lanjut mencatat makananmu.</string>
     <string name="login_name">Nama</string>
     <string name="login_email">Email</string>
     <string name="login_password">Kata sandi</string>
@@ -52,4 +51,15 @@
     <string name="auth_google_not_set_up">Masuk dengan Google belum disiapkan</string>
     <string name="auth_not_signed_in">Kamu belum masuk.</string>
     <string name="auth_delete_failed_code">Gagal menghapus (%1$d). Coba lagi nanti.</string>
+    <string name="login_ai_reason">Masuk untuk pengalaman yang lebih lengkap.</string>
+    <string name="guest_upload_title">Menyimpan ke akunmu</string>
+    <string name="guest_upload_profile">Menyimpan profilmu…</string>
+    <string name="guest_upload_meals">Mengunggah makanan %1$d dari %2$d</string>
+    <string name="guest_upload_weights">Mengunggah berat badan %1$d dari %2$d</string>
+    <string name="guest_upload_keep_open">Biarkan aplikasi terbuka sampai selesai.</string>
+    <string name="guest_upload_failed_title">Unggahan tertunda</string>
+    <string name="guest_upload_failed_body">Datamu masih aman di HP ini. %1$s</string>
+    <string name="guest_upload_later">Nanti</string>
+    <string name="guest_upload_done_title">Beres</string>
+    <string name="guest_upload_done_body">Makanan dan berat badanmu sekarang ada di akunmu.</string>
 </resources>

@@ -3,7 +3,6 @@
     <string name="login_create_title">Create your account</string>
     <string name="login_create_subtitle">Start tracking calories in a few seconds.</string>
     <string name="login_welcome_title">Welcome back</string>
-    <string name="login_welcome_subtitle">Sign in to keep tracking your meals.</string>
     <string name="login_name">Name</string>
     <string name="login_email">Email</string>
     <string name="login_password">Password</string>
@@ -52,4 +51,15 @@
     <string name="auth_google_not_set_up">Google sign-in isn\'t set up yet</string>
     <string name="auth_not_signed_in">You\'re not signed in.</string>
     <string name="auth_delete_failed_code">Delete failed (%1$d). Try again later.</string>
+    <string name="login_ai_reason">Sign in for the full experience, including AI scans and insights.</string>
+    <string name="guest_upload_title">Saving to your account</string>
+    <string name="guest_upload_profile">Saving your profile…</string>
+    <string name="guest_upload_meals">Uploading meal %1$d of %2$d</string>
+    <string name="guest_upload_weights">Uploading weigh-in %1$d of %2$d</string>
+    <string name="guest_upload_keep_open">Keep the app open until this finishes.</string>
+    <string name="guest_upload_failed_title">Upload paused</string>
+    <string name="guest_upload_failed_body">Your data is still on this phone. %1$s</string>
+    <string name="guest_upload_later">Later</string>
+    <string name="guest_upload_done_title">All set</string>
+    <string name="guest_upload_done_body">Your meals and weigh-ins are now in your account.</string>
 </resources>

@@ -100,7 +100,13 @@ data class MealDraft(
 
 /** Name, calories, macros, meal type and breakdown of one meal; used by Edit meal and the scan result. */
 @Composable
-fun MealEditFields(draft: MealDraft, onChange: (MealDraft) -> Unit, modifier: Modifier = Modifier) {
+fun MealEditFields(
+    draft: MealDraft,
+    onChange: (MealDraft) -> Unit,
+    modifier: Modifier = Modifier,
+    // A new, empty form shouldn't open in red; Manual entry turns this on after the first save attempt.
+    showErrors: Boolean = true
+) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
             value = draft.name,
@@ -108,8 +114,8 @@ fun MealEditFields(draft: MealDraft, onChange: (MealDraft) -> Unit, modifier: Mo
             modifier = Modifier.fillMaxWidth(),
             label = { Text(stringResource(R.string.login_name)) },
             singleLine = true,
-            isError = !draft.nameValid,
-            supportingText = if (draft.nameValid) null else { { Text(stringResource(R.string.meal_enter_name)) } },
+            isError = showErrors && !draft.nameValid,
+            supportingText = if (draft.nameValid || !showErrors) null else { { Text(stringResource(R.string.meal_enter_name)) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         )
 
@@ -119,7 +125,7 @@ fun MealEditFields(draft: MealDraft, onChange: (MealDraft) -> Unit, modifier: Mo
             unit = "kcal",
             onValueChange = { onChange(draft.copy(kcal = it)) },
             enabled = !draft.kcalFromItems,
-            error = if (draft.kcalValid) null else stringResource(R.string.edit_number_above_zero),
+            error = if (draft.kcalValid || !showErrors) null else stringResource(R.string.edit_number_above_zero),
             hint = if (draft.kcalFromItems) stringResource(R.string.meal_kcal_from_items) else null,
             modifier = Modifier.fillMaxWidth()
         )

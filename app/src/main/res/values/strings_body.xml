@@ -17,6 +17,10 @@
     <string name="welcome_fill_required">Fill in the required fields to continue.</string>
     <string name="welcome_get_started">Get started</string>
     <string name="welcome_required">Required</string>
+    <string name="welcome_hello">Hi there</string>
+    <string name="welcome_intro_body">A simple way to keep track of what you eat and reach your goal.</string>
+    <string name="welcome_next">Next</string>
+    <string name="welcome_form_title">Set up your goal</string>
     <string name="body_protein_goal">Protein goal</string>
     <string name="body_protein_auto">%1$d g (auto)</string>
     <string name="body_use_auto_protein">Use automatic protein goal</string>

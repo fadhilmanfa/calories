@@ -49,10 +49,17 @@ private fun hideScanTips(context: Context) {
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HIDE_SCAN_TIPS, true).apply()
 }
 
-/** Shown before the scan sheet. [onContinue] opens the camera; [onDismiss] cancels the scan. */
+/**
+ * Shown before the scan sheet. [onContinue] opens the camera; [onDismiss] cancels the scan.
+ * In the [tour] it says what to do, points at the button and can't be dismissed.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanTipsSheet(context: Context, onContinue: () -> Unit, onDismiss: () -> Unit) {
+fun ScanTipsSheet(context: Context, onContinue: () -> Unit, onDismiss: () -> Unit, tour: Boolean = false) {
+    if (tour) {
+        RequiredBottomSheet { closeThen -> ScanTipsContent(tour = true, onContinue = { closeThen(onContinue) }) }
+        return
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -65,7 +72,7 @@ fun ScanTipsSheet(context: Context, onContinue: () -> Unit, onDismiss: () -> Uni
 }
 
 @Composable
-private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
+private fun ScanTipsContent(tour: Boolean = false, onContinue: (dontShowAgain: Boolean) -> Unit) {
     var dontShowAgain by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -80,7 +87,8 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(if (tour) 8.dp else 20.dp))
+        if (tour) TourTip(stringResource(R.string.tour_tips_hint))
         TipRow(
             modifier = Modifier.padding(vertical = 20.dp),
             icon = R.drawable.ic_photo_camera,
@@ -100,7 +108,8 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
             description = stringResource(R.string.scantips_mistakes_body)
         )
         Spacer(modifier = Modifier.height(20.dp))
-        Row(
+        // The tour always shows these tips, so there's nothing to hide next time.
+        if (!tour) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .toggleable(value = dontShowAgain, role = Role.Checkbox, onValueChange = { dontShowAgain = it }),
@@ -115,7 +124,11 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = { onContinue(dontShowAgain) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
+        Button(
+            onClick = { onContinue(dontShowAgain) },
+            modifier = Modifier.fillMaxWidth().tourPulse(tour),
+            shape = CircleShape
+        ) {
             Text(stringResource(R.string.common_got_it))
         }
         Spacer(modifier = Modifier.height(24.dp))

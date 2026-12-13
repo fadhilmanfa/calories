@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Intro sheet -->
+    <string name="tour_intro_title">Let\'s get to know Calories</string>
+    <string name="tour_intro_body">A quick look at what you can do here.</string>
+    <string name="tour_feature_scan_title">Scan your meal</string>
+    <string name="tour_feature_scan_body">Point the camera at your food and AI estimates the calories.</string>
+    <string name="tour_feature_manual_title">Log it yourself</string>
+    <string name="tour_feature_manual_body">Type a meal in with its calories and macros, no account needed.</string>
+    <string name="tour_feature_daily_title">Track every day</string>
+    <string name="tour_feature_daily_body">See today\'s calories and protein against your goal.</string>
+    <string name="tour_feature_progress_title">See your progress</string>
+    <string name="tour_feature_progress_body">Weekly charts and weigh-ins show how you\'re doing.</string>
+    <string name="tour_show_me">Show me around</string>
+    <string name="tour_later">Maybe later</string>
+
+    <!-- Spotlight steps -->
+    <string name="tour_tap_to_continue">Tap the highlighted spot to continue</string>
+    <string name="tour_date_title">Pick a day</string>
+    <string name="tour_date_body">Swipe the dates left or right to see another day.</string>
+    <string name="tour_calories_title">Calories so far</string>
+    <string name="tour_calories_body">What you\'ve eaten today, or on the day you picked above.</string>
+    <string name="tour_glance_title">Your day at a glance</string>
+    <string name="tour_glance_body">A quick breakdown for the chosen day: the week\'s chart, protein, weight and your meals.</string>
+    <string name="tour_add_title">Log a meal</string>
+    <string name="tour_add_body">Tap + whenever you eat something.</string>
+    <string name="tour_scan_title">Try a scan</string>
+    <string name="tour_scan_body">Tap the camera. This one is a practice run, so no account is needed.</string>
+
+    <!-- Practice scan -->
+    <string name="tour_tips_hint">Read these quick tips, then tap Got it to start the practice scan.</string>
+    <string name="tour_detecting">Looking for food…</string>
+    <string name="tour_sample_name">Fried rice with skipjack tuna</string>
+    <string name="tour_sample_rice">Fried rice</string>
+    <string name="tour_sample_fish">Skipjack tuna</string>
+    <string name="tour_sample_egg">Egg</string>
+    <string name="tour_sample_crackers">Prawn crackers</string>
+    <string name="tour_edit_hint">Not quite right? Tap Edit to fix the name, calories or portion.</string>
+    <string name="tour_save_hint">Looks good? Tap Save to add it to today.</string>
+
+    <!-- Done sheet -->
+    <string name="tour_done_title">You\'re all set!</string>
+    <string name="tour_done_body">Thanks for trying Calories. The practice meal will be removed so your log starts clean.</string>
+    <string name="tour_done_bug">Found a bug or have an idea? Please let the developer know.</string>
+    <string name="tour_done_start">Start using Calories</string>
+</resources>

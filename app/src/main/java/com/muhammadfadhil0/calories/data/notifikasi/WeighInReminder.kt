@@ -19,10 +19,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.muhammadfadhil0.calories.MainActivity
 import com.muhammadfadhil0.calories.R
-import com.muhammadfadhil0.calories.data.supabase
 import com.muhammadfadhil0.calories.data.tubuh.TubuhRepository
 import com.muhammadfadhil0.calories.data.tubuh.isWeighInDue
-import io.github.jan.supabase.auth.auth
 import java.time.Duration
 import java.time.LocalTime
 import java.time.ZonedDateTime
@@ -107,10 +105,8 @@ object WeighInReminder {
 class WeighInWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val context = applicationContext
-        supabase.auth.awaitInitialization()
-        val signedIn = supabase.auth.currentUserOrNull() != null
-        // Skipped when signed out, during Welcome, or when this week's weight is already logged.
-        if (signedIn && TubuhRepository(context).onboarded == true && NotifikasiRepository(context).weighInReminder && isWeighInDue(context)) {
+        // Guests get the reminder too. Skipped during Welcome, or when this week's weight is already logged.
+        if (TubuhRepository(context).onboarded == true && NotifikasiRepository(context).weighInReminder && isWeighInDue(context)) {
             WeighInReminder.post(context)
         }
         // Appended: REPLACE would cancel this very worker while it is still finishing.

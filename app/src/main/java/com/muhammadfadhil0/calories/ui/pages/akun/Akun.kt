@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +40,7 @@ import com.muhammadfadhil0.calories.data.akun.AuthRepository
 import com.muhammadfadhil0.calories.ui.components.EditableValue
 import com.muhammadfadhil0.calories.ui.components.ChoiceSheet
 import com.muhammadfadhil0.calories.ui.components.InfoRow
+import com.muhammadfadhil0.calories.ui.components.LocalAuth
 import com.muhammadfadhil0.calories.ui.components.Section
 import com.muhammadfadhil0.calories.ui.components.SettingsSubPage
 import com.muhammadfadhil0.calories.ui.components.TextSheet
@@ -54,6 +57,7 @@ fun Akun(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.d
     val inPreview = LocalInspectionMode.current
     val email = remember { if (inPreview) "you@example.com" else AuthRepository.email.orEmpty() }
     val scope = rememberCoroutineScope()
+    val auth = LocalAuth.current
     var name by remember { mutableStateOf(repo.name) }
     var editing by remember { mutableStateOf(false) }
     var sex by remember { mutableStateOf(repo.sex) }
@@ -142,16 +146,26 @@ fun Akun(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.d
     SettingsSubPage(stringResource(R.string.akun_title), onBack, modifier, topPadding, bottomPadding) {
         Section(stringResource(R.string.akun_profile)) {
             InfoRow(stringResource(R.string.login_name), onClick = { editing = true }) { EditableValue(displayName(name)) }
-            InfoRow(stringResource(R.string.login_email)) { Value(email) }
+            if (auth.signedIn) InfoRow(stringResource(R.string.login_email)) { Value(email) }
             // Used by the AI calorie recommendation (Mifflin-St Jeor differs by sex).
             InfoRow(stringResource(R.string.body_sex), onClick = { editingSex = true }) { EditableValue(if (sex.isEmpty()) stringResource(R.string.common_not_set) else sexLabel(sex)) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        TextButton(onClick = { confirmSignOut = true }) {
-            Text(stringResource(R.string.akun_sign_out), color = MaterialTheme.colorScheme.error)
-        }
-        TextButton(onClick = { deleteText = ""; deleteError = null; confirmDelete = true }) {
-            Text(stringResource(R.string.akun_delete), color = MaterialTheme.colorScheme.error)
+        if (auth.signedIn) {
+            TextButton(onClick = { confirmSignOut = true }) {
+                Text(stringResource(R.string.akun_sign_out), color = MaterialTheme.colorScheme.error)
+            }
+            TextButton(onClick = { deleteText = ""; deleteError = null; confirmDelete = true }) {
+                Text(stringResource(R.string.akun_delete), color = MaterialTheme.colorScheme.error)
+            }
+        } else {
+            // Guest: everything stays on this phone until they sign in.
+            Text(
+                text = stringResource(R.string.akun_guest_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Button(onClick = auth.openLogin, shape = CircleShape) { Text(stringResource(R.string.login_sign_in)) }
         }
     }
 }

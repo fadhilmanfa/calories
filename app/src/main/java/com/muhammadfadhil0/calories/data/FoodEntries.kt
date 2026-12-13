@@ -158,7 +158,22 @@ suspend fun updateEntry(context: Context, entry: FoodEntry, newPhoto: Bitmap? = 
 }
 
 /** Saves a meal typed in by hand (no photo); [estimate] carries the quantities the user picked. */
-suspend fun addManualEntry(context: Context, name: String, mealType: String, estimate: MealEstimate) {
+suspend fun addManualEntry(context: Context, name: String, mealType: String, estimate: MealEstimate) = addManualEntry(
+    context, name, mealType, estimate.kcal, estimate.proteinG, estimate.carbsG, estimate.fatG,
+    estimate.items.map { it.toIngredient() }
+)
+
+/** A meal without a photo, typed in by hand or estimated by AI. */
+suspend fun addManualEntry(
+    context: Context,
+    name: String,
+    mealType: String,
+    kcal: Int,
+    proteinG: Int,
+    carbsG: Int,
+    fatG: Int,
+    items: List<Ingredient>
+) {
     val now = System.currentTimeMillis()
     AppDatabase.get(context).foodDao().insert(
         FoodEntry(
@@ -166,12 +181,12 @@ suspend fun addManualEntry(context: Context, name: String, mealType: String, est
             eatenAt = now,
             mealType = mealType,
             name = name,
-            kcal = estimate.kcal,
-            proteinG = estimate.proteinG,
-            carbsG = estimate.carbsG,
-            fatG = estimate.fatG,
+            kcal = kcal,
+            proteinG = proteinG,
+            carbsG = carbsG,
+            fatG = fatG,
             photoPath = "",
-            itemsJson = estimate.items.map { it.toIngredient() }.toJson()
+            itemsJson = items.toJson()
         )
     )
     SyncWorker.request(context)

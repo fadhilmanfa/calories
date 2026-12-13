@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -73,6 +75,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private sealed interface ManualState {
+    /** Typed in by hand: name, calories, macros. Works without an account. */
+    data object Form : ManualState
+    /** AI path: the user describes the meal in words. */
     data object Name : ManualState
     data object Estimating : ManualState
     data class Result(val estimate: MealEstimate) : ManualState
@@ -82,15 +87,20 @@ private sealed interface ManualState {
 private const val QTY_STEP = 0.5
 private const val QTY_MAX = 20.0
 
-/** Add a meal without a photo: the user types what they ate, the AI fills in calories, macros and a breakdown. */
+/**
+ * Add a meal without a photo. The user types it in, or describes it and lets AI fill in calories,
+ * macros and a breakdown. AI needs an account: [onSignInForAi] opens sign-in (the caller closes
+ * this sheet first and reopens it with [startWithAi] afterwards).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ManualMealSheet(onDismiss: () -> Unit) {
+fun ManualMealSheet(onDismiss: () -> Unit, startWithAi: Boolean = false, onSignInForAi: () -> Unit = {}) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val aiReady = LocalAuth.current.aiReady
     var description by rememberSaveable { mutableStateOf("") }
-    var state by remember { mutableStateOf<ManualState>(ManualState.Name) }
+    var state by remember { mutableStateOf(if (startWithAi && aiReady) ManualState.Name else ManualState.Form) }
     var saving by remember { mutableStateOf(false) }
 
     if (state == ManualState.Estimating) LaunchedEffect(description) {
@@ -104,6 +114,20 @@ fun ManualMealSheet(onDismiss: () -> Unit) {
         }
     }
 
+    fun save(block: suspend () -> Unit) {
+        saving = true
+        scope.launch {
+            try {
+                block()
+                onDismiss()
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                saving = false
+                Toast.makeText(context, resources.getString(R.string.scan_save_failed), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -112,23 +136,22 @@ fun ManualMealSheet(onDismiss: () -> Unit) {
             state = state,
             description = description,
             onDescriptionChange = { description = it },
+            onUseAi = { if (aiReady) state = ManualState.Name else onSignInForAi() },
+            aiReady = aiReady,
+            onSaveTyped = { draft ->
+                save {
+                    addManualEntry(
+                        context, draft.trimmedName, draft.mealType, draft.kcalValue,
+                        draft.proteinG, draft.carbsG, draft.fatG, draft.ingredients
+                    )
+                }
+            },
             onEstimate = { if (description.isNotBlank()) state = ManualState.Estimating },
+            onBackToForm = { state = ManualState.Form },
             onBack = { state = ManualState.Name },
             onChange = { state = ManualState.Result(it) },
             saving = saving,
-            onSave = { name, mealType, estimate ->
-                saving = true
-                scope.launch {
-                    try {
-                        addManualEntry(context, name, mealType, estimate)
-                        onDismiss()
-                    } catch (e: Exception) {
-                        if (e is CancellationException) throw e
-                        saving = false
-                        Toast.makeText(context, resources.getString(R.string.scan_save_failed), Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
+            onSave = { name, mealType, estimate -> save { addManualEntry(context, name, mealType, estimate) } }
         )
     }
 }
@@ -138,7 +161,11 @@ private fun ManualSheetContent(
     state: ManualState,
     description: String,
     onDescriptionChange: (String) -> Unit,
+    onUseAi: () -> Unit,
+    aiReady: Boolean,
+    onSaveTyped: (MealDraft) -> Unit,
     onEstimate: () -> Unit,
+    onBackToForm: () -> Unit,
     onBack: () -> Unit,
     onChange: (MealEstimate) -> Unit,
     saving: Boolean,
@@ -153,7 +180,13 @@ private fun ManualSheetContent(
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Text(
-            text = stringResource(if (state is ManualState.Result) R.string.scan_your_meal else R.string.manual_title),
+            text = stringResource(
+                when (state) {
+                    is ManualState.Result -> R.string.scan_your_meal
+                    ManualState.Form -> R.string.manual_add_title
+                    else -> R.string.manual_title
+                }
+            ),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -161,7 +194,8 @@ private fun ManualSheetContent(
         )
         Spacer(modifier = Modifier.height(16.dp))
         when (state) {
-            ManualState.Name -> NameStep(description, onDescriptionChange, onEstimate)
+            ManualState.Form -> FormStep(aiReady, saving, onUseAi, onSaveTyped)
+            ManualState.Name -> NameStep(description, onDescriptionChange, onEstimate, onBackToForm)
             ManualState.Estimating -> EstimatingStep()
             is ManualState.Result -> ResultStep(state.estimate, onChange, saving, onBack, onSave)
             is ManualState.Error -> ErrorStep(state.message, onBack)
@@ -171,7 +205,73 @@ private fun ManualSheetContent(
 }
 
 @Composable
-private fun NameStep(description: String, onChange: (String) -> Unit, onEstimate: () -> Unit) {
+private fun FormStep(aiReady: Boolean, saving: Boolean, onUseAi: () -> Unit, onSave: (MealDraft) -> Unit) {
+    val context = LocalContext.current
+    val inPreview = LocalInspectionMode.current
+    var draft by rememberSaveable(stateSaver = MealDraft.Saver) {
+        val now = System.currentTimeMillis()
+        val mealType = if (inPreview) MealSchedule.DEFAULT.mealTypeAt(now) else mealTypeFor(context, now)
+        mutableStateOf(MealDraft("", "", "", "", "", mealType, emptyList()))
+    }
+    var triedSave by rememberSaveable { mutableStateOf(false) }
+
+    AiCard(aiReady, enabled = !saving, onClick = onUseAi)
+    Spacer(modifier = Modifier.height(20.dp))
+    MealEditFields(draft = draft, onChange = { draft = it }, showErrors = triedSave)
+    Spacer(modifier = Modifier.height(24.dp))
+    Button(
+        onClick = {
+            triedSave = true
+            if (draft.valid) onSave(draft)
+        },
+        enabled = !saving,
+        modifier = Modifier.fillMaxWidth(),
+        shape = CircleShape
+    ) { Text(stringResource(if (saving) R.string.common_saving else R.string.common_save)) }
+}
+
+/** Offers the AI path above the typed form; for guests it says that AI needs an account. */
+@Composable
+private fun AiCard(aiReady: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                painter = painterResource(R.drawable.ic_spark),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.manual_ai_button),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Text(
+                    text = stringResource(if (aiReady) R.string.manual_ai_body else R.string.manual_ai_sign_in),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            }
+            if (!aiReady) Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NameStep(description: String, onChange: (String) -> Unit, onEstimate: () -> Unit, onBack: () -> Unit) {
     val focus = remember { FocusRequester() }
     val inPreview = LocalInspectionMode.current
     LaunchedEffect(Unit) { if (!inPreview) focus.requestFocus() }
@@ -192,12 +292,17 @@ private fun NameStep(description: String, onChange: (String) -> Unit, onEstimate
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.height(16.dp))
-    Button(
-        onClick = onEstimate,
-        enabled = description.isNotBlank(),
-        modifier = Modifier.fillMaxWidth(),
-        shape = CircleShape
-    ) { Text(stringResource(R.string.manual_estimate)) }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f), shape = CircleShape) {
+            Text(stringResource(R.string.manual_type_instead))
+        }
+        Button(
+            onClick = onEstimate,
+            enabled = description.isNotBlank(),
+            modifier = Modifier.weight(1f),
+            shape = CircleShape
+        ) { Text(stringResource(R.string.manual_estimate)) }
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -375,11 +480,19 @@ private fun ErrorStep(message: String, onRetry: () -> Unit) {
     }
 }
 
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun ManualFormGuestPreview() {
+    CaloriesTheme(dynamicColor = false) {
+        ManualSheetContent(ManualState.Form, "", {}, {}, false, {}, {}, {}, {}, {}, false) { _, _, _ -> }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun ManualNamePreview() {
     CaloriesTheme(dynamicColor = false) {
-        ManualSheetContent(ManualState.Name, "Nasi goreng", {}, {}, {}, {}, false) { _, _, _ -> }
+        ManualSheetContent(ManualState.Name, "Nasi goreng", {}, {}, true, {}, {}, {}, {}, {}, false) { _, _, _ -> }
     }
 }
 
@@ -387,7 +500,7 @@ private fun ManualNamePreview() {
 @Composable
 private fun ManualEstimatingPreview() {
     CaloriesTheme(dynamicColor = false) {
-        ManualSheetContent(ManualState.Estimating, "Nasi goreng", {}, {}, {}, {}, false) { _, _, _ -> }
+        ManualSheetContent(ManualState.Estimating, "Nasi goreng", {}, {}, true, {}, {}, {}, {}, {}, false) { _, _, _ -> }
     }
 }
 
@@ -395,7 +508,7 @@ private fun ManualEstimatingPreview() {
 @Composable
 private fun ManualResultPreview() {
     CaloriesTheme(dynamicColor = false) {
-        ManualSheetContent(ManualState.Result(SAMPLE_ESTIMATE), "", {}, {}, {}, {}, false) { _, _, _ -> }
+        ManualSheetContent(ManualState.Result(SAMPLE_ESTIMATE), "", {}, {}, true, {}, {}, {}, {}, {}, false) { _, _, _ -> }
     }
 }
 
@@ -403,6 +516,6 @@ private fun ManualResultPreview() {
 @Composable
 private fun ManualErrorPreview() {
     CaloriesTheme(dynamicColor = false) {
-        ManualSheetContent(ManualState.Error("Add your API key in Profile first."), "", {}, {}, {}, {}, false) { _, _, _ -> }
+        ManualSheetContent(ManualState.Error("Add your API key in Profile first."), "", {}, {}, true, {}, {}, {}, {}, {}, false) { _, _, _ -> }
     }
 }

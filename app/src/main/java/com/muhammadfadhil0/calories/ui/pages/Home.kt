@@ -57,6 +57,9 @@ import com.muhammadfadhil0.calories.ui.components.Food
 import com.muhammadfadhil0.calories.ui.components.MealDetailSheet
 import com.muhammadfadhil0.calories.ui.components.MealList
 import com.muhammadfadhil0.calories.ui.components.LoadingFade
+import com.muhammadfadhil0.calories.ui.components.LocalTour
+import com.muhammadfadhil0.calories.ui.components.TourStep
+import com.muhammadfadhil0.calories.ui.components.tourTarget
 import com.muhammadfadhil0.calories.ui.components.WeekStatCards
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -118,6 +121,7 @@ fun Home(
     }
     val dateListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val tour = LocalTour.current
     val goals = rememberGoals()
     val context = LocalContext.current
     val tubuh = remember { TubuhRepository(context) }
@@ -143,20 +147,35 @@ fun Home(
             val (stripStart, stripEnd) = remember { dateStripRange() }
             val stripEntries = entriesBetween(stripStart, stripEnd)
             val loggedDays = remember(stripEntries) { stripEntries.orEmpty().mapTo(HashSet()) { startOfDay(it.eatenAt) } }
-            DateStrip(
-                selectedDate = selectedDate,
-                onDateSelected = { selectedDate = it },
-                listState = dateListState,
-                loggedDays = loggedDays
-            )
+            Box {
+                DateStrip(
+                    selectedDate = selectedDate,
+                    onDateSelected = { selectedDate = it },
+                    listState = dateListState,
+                    loggedDays = loggedDays
+                )
+                // Spotlight on the row of cards, without the space the strip keeps below for its arc.
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(88.dp)
+                        .tourTarget(tour, TourStep.Date)
+                )
+            }
 
             // Summary is laid out from the start (0 kcal, hidden) so the header doesn't jump when the number arrives.
             LoadingFade(loaded = meals != null) {
                 CalorieSummary(
                     consumed = meals?.sumOf { meal -> meal.items.sumOf { it.kcal } } ?: 0,
                     goal = goals.kcal,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    countUp = true
+                    modifier = Modifier.padding(horizontal = 8.dp).tourTarget(tour, TourStep.Calories),
+                    countUp = true,
+                    // The arrows turn the strip one card; it then reports the new day, as a swipe does.
+                    onPrevious = { scope.launch { dateListState.animateScrollToItem(cardIndexOf(selectedDate) - 1) } },
+                    onNext = { scope.launch { dateListState.animateScrollToItem(cardIndexOf(selectedDate) + 1) } },
+                    previousEnabled = selectedDate > stripStart,
+                    nextEnabled = addDays(selectedDate, 1) < stripEnd
                 )
             }
 
@@ -179,7 +198,8 @@ fun Home(
         Spacer(modifier = Modifier.height(sheetGap))
 
         HomeMainBottomSheet(
-            modifier = Modifier.weight(1f),
+            // The whole visible sheet, down to the screen bottom; the hint fits above it.
+            modifier = Modifier.weight(1f).tourTarget(tour, TourStep.Glance),
             bottomPadding = bottomPadding,
             maxExpand = 200.dp + sheetGap
         ) {
@@ -244,6 +264,10 @@ fun Home(
         }
     }
 }
+
+/** Index of [day]'s card in the date strip; day lengths vary with DST, hence the rounding. */
+private fun cardIndexOf(day: Long): Int =
+    TODAY_CARD_INDEX + ((day - todayMillis()) / 86_400_000.0).roundToInt()
 
 /** Swiping the header drags the date strip exactly like the strip itself, then snaps to the nearest day. */
 @Composable

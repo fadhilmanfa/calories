@@ -84,6 +84,7 @@ import com.muhammadfadhil0.calories.data.summarize
 import com.muhammadfadhil0.calories.data.tubuh.Goals
 import com.muhammadfadhil0.calories.data.tubuh.rememberGoals
 import com.muhammadfadhil0.calories.ui.components.AiInsightSheet
+import com.muhammadfadhil0.calories.ui.components.LocalAuth
 import com.muhammadfadhil0.calories.ui.components.AiInsightSheetState
 import com.muhammadfadhil0.calories.ui.components.CalorieBarChart
 import com.muhammadfadhil0.calories.ui.components.WeightProgress
@@ -122,6 +123,7 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
     val key = periodKey(range, start)
     val saved = savedInsight(key)
     var showInsight by remember { mutableStateOf(false) }
+    val auth = LocalAuth.current
     // Consent, Loading, Error or a fresh Result for this period; null shows the saved answer.
     var phase by remember(key) { mutableStateOf<AiInsightSheetState?>(null) }
     val input = remember(entries, range, start, end, today, goals, body) {
@@ -176,12 +178,15 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
         onShift = { anchor = shiftPeriod(range, anchor, it) },
         onOpenDay = { range = AnalysisRange.Day; anchor = it },
         onInsightClick = {
-            showInsight = true
-            when {
-                phase == AiInsightSheetState.Loading -> Unit // still running: reopen on the loader
-                saved != null -> phase = null
-                AiSettings(context).skipInsightConsent -> generate()
-                else -> phase = AiInsightSheetState.Consent
+            // A guest is asked to sign in (and pick a plan) first; the sheet opens once that is done.
+            auth.requestAi {
+                showInsight = true
+                when {
+                    phase == AiInsightSheetState.Loading -> Unit // still running: reopen on the loader
+                    saved != null -> phase = null
+                    AiSettings(context).skipInsightConsent -> generate()
+                    else -> phase = AiInsightSheetState.Consent
+                }
             }
         },
         modifier = modifier

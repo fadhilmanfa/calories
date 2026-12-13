@@ -41,4 +41,9 @@
     <string name="scan_unreadable_photo">Kami tidak bisa menganalisis foto ini.</string>
     <string name="scan_fallback_name">Makanan</string>
     <string name="manual_not_food">Itu sepertinya bukan makanan atau minuman.</string>
+    <string name="manual_add_title">Tambah makanan</string>
+    <string name="manual_ai_button">Malas hitung kalori?</string>
+    <string name="manual_ai_body">Ceritakan apa yang kamu makan, AI mengisi kalori dan makronya.</string>
+    <string name="manual_ai_sign_in">Masuk, lalu biarkan AI mengaturnya</string>
+    <string name="manual_type_instead">Isi sendiri</string>
 </resources>

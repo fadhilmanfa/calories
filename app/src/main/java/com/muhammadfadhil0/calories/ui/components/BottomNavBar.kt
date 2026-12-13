@@ -142,6 +142,7 @@ private fun AddMenu(
     val addMeal = stringResource(R.string.nav_add_meal)
     val expandedText = stringResource(R.string.nav_expanded)
     val collapsedText = stringResource(R.string.nav_collapsed)
+    val tour = LocalTour.current
     FloatingActionButtonMenu(
         expanded = expanded,
         modifier = modifier,
@@ -150,10 +151,12 @@ private fun AddMenu(
             ToggleFloatingActionButton(
                 checked = expanded,
                 onCheckedChange = onExpandedChange,
-                modifier = Modifier.semantics {
-                    contentDescription = addMeal
-                    stateDescription = if (expanded) expandedText else collapsedText
-                },
+                modifier = Modifier
+                    .semantics {
+                        contentDescription = addMeal
+                        stateDescription = if (expanded) expandedText else collapsedText
+                    }
+                    .tourTarget(tour, TourStep.Add),
                 containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                     initialColor = MaterialTheme.colorScheme.primary,
                     finalColor = MaterialTheme.colorScheme.primary
@@ -182,6 +185,7 @@ private fun AddMenu(
     ) {
         FloatingActionButtonMenuItem(
             onClick = onScan,
+            modifier = Modifier.tourTarget(tour, TourStep.ScanItem),
             text = { Text(stringResource(R.string.nav_scan_meal)) },
             icon = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) }
         )

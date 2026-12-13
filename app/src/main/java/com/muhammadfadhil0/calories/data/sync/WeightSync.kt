@@ -34,14 +34,16 @@ object WeightSync {
     private const val PAGE = 500L
     private const val TAG = "WeightSync"
 
-    suspend fun push(context: Context, uid: String) {
+    suspend fun push(context: Context, uid: String, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }) {
         val dao = AppDatabase.get(context).weightDao()
-        for (entry in dao.pending()) {
+        val pending = dao.pending()
+        pending.forEachIndexed { index, entry ->
+            onProgress(index, pending.size)
             try {
                 if (entry.deleted) {
                     supabase.from(TABLE).upsert(entry.toRemote(uid, deletedAt = Instant.now().toString()))
                     dao.hardDelete(entry.id)
-                    continue
+                    return@forEachIndexed
                 }
                 supabase.from(TABLE).upsert(entry.toRemote(uid, deletedAt = null))
                 dao.markSynced(entry.id, entry.updatedAt)
@@ -53,6 +55,7 @@ object WeightSync {
                 Log.w(TAG, "Skipping rejected weigh-in ${entry.uuid} (HTTP ${e.statusCode})", e)
             }
         }
+        onProgress(pending.size, pending.size)
     }
 
     suspend fun pull(context: Context, uid: String) {

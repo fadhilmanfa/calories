@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.muhammadfadhil0.calories.data.AppDatabase
 import com.muhammadfadhil0.calories.data.akun.AuthRepository
+import com.muhammadfadhil0.calories.data.akun.GuestMigration
 import com.muhammadfadhil0.calories.data.notifikasi.WeighInReminder
 import com.muhammadfadhil0.calories.data.settingsPrefs
 import com.muhammadfadhil0.calories.data.supabase
@@ -32,6 +33,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         supabase.auth.awaitInitialization()
         val uid = supabase.auth.currentUserOrNull()?.id ?: return Result.success()
         val context = applicationContext
+        // A guest just signed in: GuestMigration uploads first, then requests a sync itself.
+        if (GuestMigration.isPending(context)) return Result.success()
         val prefs = settingsPrefs(context)
 
         // Deleting the account: a write now would recreate rows the Edge Function is removing.

@@ -12,7 +12,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalFocusManager
 import com.muhammadfadhil0.calories.ui.components.languageLabel
 import com.muhammadfadhil0.calories.ui.components.LanguageSheet
@@ -34,8 +33,6 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -70,6 +67,7 @@ import android.util.Log
 import io.github.jan.supabase.exceptions.HttpRequestException
 import java.io.IOException
 import com.muhammadfadhil0.calories.R
+import com.muhammadfadhil0.calories.ui.components.AppIcon
 import com.muhammadfadhil0.calories.data.akun.AkunRepository
 import com.muhammadfadhil0.calories.data.akun.AuthRepository
 import com.muhammadfadhil0.calories.ui.components.PasswordField
@@ -80,7 +78,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /** Shown instead of the app until someone is signed in; MainActivity swaps it out when the session arrives. */
 @Composable
-fun Login(modifier: Modifier = Modifier, onForgotPassword: (email: String) -> Unit = {}) {
+fun Login(modifier: Modifier = Modifier, onForgotPassword: (email: String) -> Unit = {}, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -175,7 +173,7 @@ fun Login(modifier: Modifier = Modifier, onForgotPassword: (email: String) -> Un
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = stringResource(if (isCreating) R.string.login_create_subtitle else R.string.login_welcome_subtitle),
+                            text = stringResource(if (isCreating) R.string.login_create_subtitle else R.string.login_ai_reason),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -327,20 +325,12 @@ fun Login(modifier: Modifier = Modifier, onForgotPassword: (email: String) -> Un
                 }
             }
         }
-    }
-}
-
-/** Launcher icon is an adaptive-icon XML, so its two layers are drawn here instead of painterResource(mipmap). */
-@Composable
-private fun AppIcon() {
-    Box(
-        modifier = Modifier
-            .size(80.dp)
-            .shadow(elevation = 2.dp, shape = RoundedCornerShape(24.dp))
-            .clip(RoundedCornerShape(24.dp))
-    ) {
-        Image(painterResource(R.drawable.ic_launcher_background), contentDescription = null, modifier = Modifier.fillMaxSize())
-        Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())
+        // Login is opened from inside the app (an AI feature), so there is always a way back.
+        onBack?.let {
+            IconButton(onClick = it, enabled = !busy, modifier = Modifier.align(Alignment.TopStart).padding(4.dp)) {
+                Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.common_back))
+            }
+        }
     }
 }
 

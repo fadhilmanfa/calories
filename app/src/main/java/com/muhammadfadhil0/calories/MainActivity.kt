@@ -11,6 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -29,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -41,12 +46,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import com.muhammadfadhil0.calories.data.ai.AiPlan
+import com.muhammadfadhil0.calories.data.ai.AiAccess
+import com.muhammadfadhil0.calories.data.ai.aiAccessOf
+import com.muhammadfadhil0.calories.data.ai.isSignedIn
 import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
 import com.muhammadfadhil0.calories.data.akun.AuthRepository
+import com.muhammadfadhil0.calories.data.akun.GuestMigration
 import com.muhammadfadhil0.calories.data.AUTH_HOST
 import com.muhammadfadhil0.calories.data.AUTH_SCHEME
 import com.muhammadfadhil0.calories.data.supabase
@@ -62,6 +71,11 @@ import com.muhammadfadhil0.calories.data.update.UpdateChecker
 import com.muhammadfadhil0.calories.data.update.clearDownloadedUpdates
 import com.muhammadfadhil0.calories.ui.components.AppDestination
 import com.muhammadfadhil0.calories.ui.components.AppLoader
+import com.muhammadfadhil0.calories.ui.components.AppTourHost
+import com.muhammadfadhil0.calories.ui.components.AuthActions
+import com.muhammadfadhil0.calories.ui.components.GuestUploadSheet
+import com.muhammadfadhil0.calories.ui.components.GuestUploadState
+import com.muhammadfadhil0.calories.ui.components.LocalAuth
 import com.muhammadfadhil0.calories.ui.components.ProActivatedDialog
 import com.muhammadfadhil0.calories.ui.components.CaloriesBottomBar
 import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
@@ -81,6 +95,7 @@ import com.muhammadfadhil0.calories.ui.pages.Welcome
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -111,7 +126,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
             CaloriesTheme(darkTheme = dark, dynamicColor = false) {
-                SignedInGate()
+                AppGate()
                 // Above every screen, Login and Plan included: an old version may need updating before anything works.
                 UpdateGate()
             }
@@ -159,81 +174,195 @@ private fun UpdateGate() {
     offer?.let { UpdateSheet(info = it, onDismiss = UpdateChecker::dismiss) }
 }
 
-/** Login until there is a Supabase session, then the app. Each sign-in starts a sync. */
+// Full-screen pages drawn above the app when an AI feature needs an account or a plan.
+private enum class AuthPage { Login, ForgotPassword, Plan }
+
+/**
+ * The app works without an account; only AI needs one (plus a Pro or BYOK plan). Login and Plan
+ * open above the app on demand, so going back returns to the same screen. Each sign-in starts a
+ * sync; a guest's first sign-in uploads what they recorded on this phone first.
+ */
 @Composable
-private fun SignedInGate() {
+private fun AppGate() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val status by AuthRepository.status.collectAsState()
     val background = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
     // Set once this composition finishes the reset, so the gate doesn't keep asking for a password.
     var resetDone by remember { mutableStateOf(false) }
-    // Non-null while the forgot-password page is open; holds the email typed on Login.
-    var forgotEmail by rememberSaveable { mutableStateOf<String?>(null) }
-    when (status) {
-        // The saved session is still loading; a blank screen avoids flashing Login.
-        SessionStatus.Initializing -> Box(background)
-        // A failed refresh (usually offline) keeps the saved session, so the app still works from Room.
-        is SessionStatus.Authenticated, is SessionStatus.RefreshFailure -> {
-            val recovering = status is SessionStatus.Authenticated && !resetDone &&
-                AuthRepository.isPasswordRecoveryPending(context)
-            // The code signed the user in, so the forgot-password page is done.
-            LaunchedEffect(Unit) { forgotEmail = null }
-            if (recovering) {
-                SetPassword(
-                    background,
-                    onDone = { resetDone = true },
-                    onCancel = { scope.launch { AuthRepository.cancelPasswordRecovery(context) } }
-                )
-            } else {
-                LaunchedEffect(Unit) {
-                    SyncWorker.request(context)
-                    WeighInReminder.schedule(context)
-                }
-                OnboardingGate(background)
-            }
-        }
-        is SessionStatus.NotAuthenticated -> {
-            // A new sign-out must be able to ask for the new password again.
-            LaunchedEffect(Unit) { resetDone = false }
-            val email = forgotEmail
-            if (email != null) ForgotPassword(background, initialEmail = email, onBack = { forgotEmail = null })
-            else Login(background, onForgotPassword = { forgotEmail = it })
+    var authPage by rememberSaveable { mutableStateOf<AuthPage?>(null) }
+    // Email typed on Login, handed to the forgot-password page.
+    var forgotEmail by rememberSaveable { mutableStateOf("") }
+    // What the user tapped before being asked to sign in; runs once AI is ready. Not saved: after
+    // the process is killed the user simply taps again.
+    var pendingAi by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var upload by remember { mutableStateOf<GuestUploadState?>(null) }
+    var showUploadSheet by remember { mutableStateOf(false) }
+    val (plan, entitlement) = rememberAiPlanState().value
+    val signedIn = status.isSignedIn()
+    val access = aiAccessOf(signedIn, plan, entitlement)
+
+    // The saved session is still loading; a blank screen avoids flashing Welcome.
+    if (status == SessionStatus.Initializing) {
+        Box(background)
+        return
+    }
+
+    suspend fun uploadGuestData() {
+        val withSheet = GuestMigration.pendingRows(context) > 0
+        showUploadSheet = withSheet
+        upload = GuestUploadState.Uploading(null)
+        upload = try {
+            GuestMigration.run(context) { upload = GuestUploadState.Uploading(it) }
+            if (withSheet) GuestUploadState.Done else null
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            showUploadSheet = true
+            GuestUploadState.Error(e.message ?: resources.getString(R.string.error_generic))
         }
     }
+
+    LaunchedEffect(Unit) { WeighInReminder.schedule(context) }
+    if (signedIn) {
+        LaunchedEffect(Unit) {
+            // Outside this effect's scope, so the upload survives the recovery screen swapping in.
+            if (GuestMigration.isPending(context)) scope.launch { uploadGuestData() } else SyncWorker.request(context)
+            // Keeps the cached entitlement fresh, so an ended Pro sends AI features to the Plan page.
+            runCatching { AiPlanRepository(context).refreshEntitlement() }
+        }
+    } else {
+        LaunchedEffect(Unit) {
+            // A new sign-out must be able to ask for the new password again.
+            resetDone = false
+            GuestMigration.markGuest(context)
+        }
+    }
+
+    // Moves on once the account is ready: Login → Plan (if none chosen) → back to the app, then the
+    // action that asked for sign-in. Waits until the upload sheet is closed.
+    val uploadOpen = upload is GuestUploadState.Uploading || (showUploadSheet && upload != null)
+    LaunchedEffect(signedIn, access, authPage, uploadOpen) {
+        if (!signedIn || uploadOpen) return@LaunchedEffect
+        when (authPage) {
+            AuthPage.Login, AuthPage.ForgotPassword -> authPage = if (access == AiAccess.NEEDS_PLAN) AuthPage.Plan else null
+            AuthPage.Plan -> if (access == AiAccess.READY) authPage = null
+            null -> if (access == AiAccess.READY) pendingAi?.let { pendingAi = null; it() }
+        }
+    }
+
+    val recovering = status is SessionStatus.Authenticated && !resetDone && AuthRepository.isPasswordRecoveryPending(context)
+    if (recovering) {
+        SetPassword(
+            background,
+            onDone = { resetDone = true },
+            onCancel = { scope.launch { AuthRepository.cancelPasswordRecovery(context) } }
+        )
+        return
+    }
+
+    val auth = AuthActions(
+        signedIn = signedIn,
+        aiReady = access == AiAccess.READY,
+        openLogin = { authPage = AuthPage.Login },
+        requestAi = { action ->
+            when (access) {
+                AiAccess.READY -> action()
+                AiAccess.GUEST -> { pendingAi = action; authPage = AuthPage.Login }
+                AiAccess.NEEDS_PLAN -> { pendingAi = action; authPage = AuthPage.Plan }
+            }
+        }
+    )
+    CompositionLocalProvider(LocalAuth provides auth) {
+        Box(Modifier.fillMaxSize()) {
+            OnboardingGate(background, signedIn)
+            AnimatedContent(
+                targetState = authPage,
+                // Login (and Plan) rise from the bottom over the app and sink back down when closed;
+                // moving between them (Login → Plan) just fades. No size animation: the empty (null)
+                // state would otherwise make the page grow out of a corner like a hero transition.
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    when {
+                        initialState == null -> slideInVertically(tween(400, easing = FastOutSlowInEasing)) { it } togetherWith ExitTransition.None
+                        targetState == null -> EnterTransition.None togetherWith slideOutVertically(tween(300, easing = FastOutLinearInEasing)) { it }
+                        else -> fadeIn(tween(210, delayMillis = 90)) togetherWith fadeOut(tween(90))
+                    }.using(null)
+                },
+                label = "authPage"
+            ) { page ->
+                if (page == null) return@AnimatedContent
+                val close = { authPage = null; pendingAi = null }
+                // Composed after the app's own handlers, so Back closes this page first.
+                BackHandler { if (page == AuthPage.ForgotPassword) authPage = AuthPage.Login else close() }
+                // Swallows taps so they don't reach the app underneath.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                ) {
+                    when (page) {
+                        AuthPage.Login -> Login(
+                            background,
+                            onForgotPassword = { forgotEmail = it; authPage = AuthPage.ForgotPassword },
+                            onBack = close
+                        )
+                        AuthPage.ForgotPassword -> ForgotPassword(
+                            background,
+                            initialEmail = forgotEmail,
+                            onBack = { authPage = AuthPage.Login }
+                        )
+                        AuthPage.Plan -> Plan(background, onBack = close)
+                    }
+                }
+            }
+        }
+    }
+
+    upload?.takeIf { showUploadSheet }?.let { state ->
+        GuestUploadSheet(
+            state = state,
+            onRetry = { scope.launch { uploadGuestData() } },
+            onClose = { showUploadSheet = false; upload = null }
+        )
+    }
+    ProActivatedDialog()
 }
 
-private enum class Stage { Loading, Welcome, Plan, App }
+private enum class Stage { Loading, Welcome, App }
 
 // How long a new phone waits for the first profile pull before assuming the account is new (e.g. offline).
 private const val ONBOARDED_WAIT_MS = 5_000L
 
-/** Welcome until the account is onboarded, then the AI plan choice (again if Pro ended), then the app. */
+/** Welcome until the body profile is filled in (on this phone for a guest, from the account once signed in), then the app. */
 @Composable
-private fun OnboardingGate(background: Modifier) {
+private fun OnboardingGate(background: Modifier, signedIn: Boolean) {
     val onboarded by rememberOnboarded()
-    val (aiPlan, entitlement) = rememberAiPlanState().value
     val context = LocalContext.current
-    // Keeps the cached entitlement fresh, so an ended voucher sends the user back to the Plan screen.
-    LaunchedEffect(Unit) { runCatching { AiPlanRepository(context).refreshEntitlement() } }
-    val proEnded = aiPlan == AiPlan.PRO && entitlement?.proActive == false
     var waitedTooLong by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { delay(ONBOARDED_WAIT_MS); waitedTooLong = true }
     val stage = when (onboarded) {
-        // A plan that is no longer offered (Free with ads) also means choosing again.
-        true -> if (aiPlan == null || aiPlan !in AiPlan.choices || proEnded) Stage.Plan else Stage.App
+        true -> Stage.App
         false -> Stage.Welcome
-        null -> if (waitedTooLong) Stage.Welcome else Stage.Loading
+        // A guest has nothing to pull; a signed-in phone waits for the profile.
+        null -> if (!signedIn || waitedTooLong) Stage.Welcome else Stage.Loading
     }
     AnimatedContent(
         targetState = stage,
-        transitionSpec = { fadeIn(tween(210, delayMillis = 90)) togetherWith fadeOut(tween(90)) },
+        modifier = background,
+        transitionSpec = {
+            if (initialState == Stage.Welcome && targetState == Stage.App) {
+                // Welcome clears to a plain (white) screen first, then Home fades in slowly.
+                fadeIn(tween(600, delayMillis = 550)) togetherWith fadeOut(tween(150))
+            } else {
+                fadeIn(tween(210, delayMillis = 90)) togetherWith fadeOut(tween(90))
+            }
+        },
         label = "onboarding"
     ) { shown ->
         when (shown) {
             Stage.Loading -> Box(background, contentAlignment = Alignment.Center) { AppLoader() }
             Stage.Welcome -> Welcome(background)
-            Stage.Plan -> Plan(background)
             Stage.App -> {
                 // TEMPORARY: sample weigh-ins for reviewing the weight chart; remove with DummyWeights.kt.
                 LaunchedEffect(Unit) { seedDummyWeights(context) }
@@ -241,8 +370,6 @@ private fun OnboardingGate(background: Modifier) {
             }
         }
     }
-    // Outside AnimatedContent: a voucher redeemed on the Plan screen moves to the app before this shows.
-    ProActivatedDialog()
 }
 
 // Full-screen pages shown instead of the tabs. Derived from saveable state, so it needs no Saver itself.
@@ -261,6 +388,9 @@ fun CaloriesApp() {
     var showScanTips by rememberSaveable { mutableStateOf(false) }
     var showScanSheet by rememberSaveable { mutableStateOf(false) }
     var showManualSheet by rememberSaveable { mutableStateOf(false) }
+    // Reopens the manual sheet on its AI step after the user signed in for it.
+    var manualWithAi by rememberSaveable { mutableStateOf(false) }
+    val auth = LocalAuth.current
     var addMenuOpen by rememberSaveable { mutableStateOf(false) }
     // Day shown on the Analysis page; null means the page is closed. Not a tab, so it isn't in AppDestination.
     var analysisDate by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -274,94 +404,105 @@ fun CaloriesApp() {
     BackHandler(enabled = addMenuOpen) { addMenuOpen = false }
     BackHandler(enabled = editMealId != null) { editMealId = null }
 
-    if (showScanTips) ScanTipsSheet(
-        context = context,
-        onContinue = { showScanTips = false; showScanSheet = true },
-        onDismiss = { showScanTips = false }
-    )
-    if (showScanSheet) ScanBottomSheet(onDismiss = { showScanSheet = false })
+    // The first-run tour (only right after Welcome) spotlights parts of Home and the Add menu.
+    AppTourHost(onAddMenuChange = { addMenuOpen = it }) {
+        if (showScanTips) ScanTipsSheet(
+            context = context,
+            onContinue = { showScanTips = false; showScanSheet = true },
+            onDismiss = { showScanTips = false }
+        )
+        if (showScanSheet) ScanBottomSheet(onDismiss = { showScanSheet = false })
 
-    if (showManualSheet) ManualMealSheet(onDismiss = { showManualSheet = false })
+        if (showManualSheet) ManualMealSheet(
+            onDismiss = { showManualSheet = false; manualWithAi = false },
+            startWithAi = manualWithAi,
+            // The sheet sits above every page, so it closes while Login or Plan is open.
+            onSignInForAi = {
+                showManualSheet = false
+                auth.requestAi { manualWithAi = true; showManualSheet = true }
+            }
+        )
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            if (page == Page.Tabs) CaloriesBottomBar(
-                selectedDestination = currentDestination,
-                onDestinationSelected = { currentDestination = it },
-                onScanClick = { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true },
-                onManualClick = { showManualSheet = true },
-                addMenuExpanded = addMenuOpen,
-                onAddMenuExpandedChange = { addMenuOpen = it },
-                badges = if (weighInDue) setOf(AppDestination.HOME) else emptySet()
-            )
-        }
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Shared axis (Y): Analysis and Edit rise from below and sink back down; the tabs fade behind them.
-            AnimatedContent(
-                targetState = page,
-                modifier = Modifier.fillMaxSize(),
-                transitionSpec = {
-                    val opening = targetState != Page.Tabs
-                    val dir = if (opening) 1 else -1
-                    (fadeIn(tween(210, delayMillis = 90)) + slideInVertically(tween(300)) { dir * it / 8 })
-                        .togetherWith(fadeOut(tween(90)) + slideOutVertically(tween(300)) { -dir * it / 8 })
-                },
-                label = "page"
-            ) { shown ->
-                if (shown is Page.EditMeal) {
-                    pageStates.SaveableStateProvider("edit") {
-                        EditMeal(
-                            entryId = shown.entryId,
-                            onBack = { editMealId = null },
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                                .padding(innerPadding)
-                        )
-                    }
-                } else if (shown is Page.Analysis) {
-                    pageStates.SaveableStateProvider("analysis") {
-                        Analysis(
-                            dayStart = shown.dayStart,
-                            onBack = { analysisDate = null },
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                                .padding(innerPadding)
-                        )
-                    }
-                } else pageStates.SaveableStateProvider(currentDestination.name) {
-                    when (currentDestination) {
-                        // Home runs behind the bottom bar so the sheet reaches the screen bottom; the Scan button draws above it.
-                        AppDestination.HOME -> Home(
-                            name = "Android",
-                            modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
-                            bottomPadding = innerPadding.calculateBottomPadding(),
-                            onOpenAnalysis = { analysisDate = it },
-                            onEditMeal = { editMealId = it }
-                        )
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                if (page == Page.Tabs) CaloriesBottomBar(
+                    selectedDestination = currentDestination,
+                    onDestinationSelected = { currentDestination = it },
+                    onScanClick = { auth.requestAi { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true } },
+                    onManualClick = { showManualSheet = true },
+                    addMenuExpanded = addMenuOpen,
+                    onAddMenuExpandedChange = { addMenuOpen = it },
+                    badges = if (weighInDue) setOf(AppDestination.HOME) else emptySet()
+                )
+            }
+        ) { innerPadding ->
+            Box(modifier = Modifier.fillMaxSize()) {
+                // Shared axis (Y): Analysis and Edit rise from below and sink back down; the tabs fade behind them.
+                AnimatedContent(
+                    targetState = page,
+                    modifier = Modifier.fillMaxSize(),
+                    transitionSpec = {
+                        val opening = targetState != Page.Tabs
+                        val dir = if (opening) 1 else -1
+                        (fadeIn(tween(210, delayMillis = 90)) + slideInVertically(tween(300)) { dir * it / 8 })
+                            .togetherWith(fadeOut(tween(90)) + slideOutVertically(tween(300)) { -dir * it / 8 })
+                    },
+                    label = "page"
+                ) { shown ->
+                    if (shown is Page.EditMeal) {
+                        pageStates.SaveableStateProvider("edit") {
+                            EditMeal(
+                                entryId = shown.entryId,
+                                onBack = { editMealId = null },
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                    .padding(innerPadding)
+                            )
+                        }
+                    } else if (shown is Page.Analysis) {
+                        pageStates.SaveableStateProvider("analysis") {
+                            Analysis(
+                                dayStart = shown.dayStart,
+                                onBack = { analysisDate = null },
+                                modifier = Modifier
+                                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                                    .padding(innerPadding)
+                            )
+                        }
+                    } else pageStates.SaveableStateProvider(currentDestination.name) {
+                        when (currentDestination) {
+                            // Home runs behind the bottom bar so the sheet reaches the screen bottom; the Scan button draws above it.
+                            AppDestination.HOME -> Home(
+                                name = "Android",
+                                modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
+                                bottomPadding = innerPadding.calculateBottomPadding(),
+                                onOpenAnalysis = { analysisDate = it },
+                                onEditMeal = { editMealId = it }
+                            )
 
-                        // Like Home, Profile scrolls behind the bar; it draws its own background so it also fills behind the status bar.
-                        AppDestination.PROFILE -> Profile(
-                            topPadding = innerPadding.calculateTopPadding(),
-                            bottomPadding = innerPadding.calculateBottomPadding()
-                        )
+                            // Like Home, Profile scrolls behind the bar; it draws its own background so it also fills behind the status bar.
+                            AppDestination.PROFILE -> Profile(
+                                topPadding = innerPadding.calculateTopPadding(),
+                                bottomPadding = innerPadding.calculateBottomPadding()
+                            )
+                        }
                     }
                 }
-            }
 
-            // Behind the bar while the Add menu is open: dims the page and closes the menu on a tap.
-            AnimatedVisibility(visible = addMenuOpen, enter = fadeIn(), exit = fadeOut()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                            addMenuOpen = false
-                        }
-                )
+                // Behind the bar while the Add menu is open: dims the page and closes the menu on a tap.
+                AnimatedVisibility(visible = addMenuOpen, enter = fadeIn(), exit = fadeOut()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f))
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                                addMenuOpen = false
+                            }
+                    )
+                }
             }
         }
     }
