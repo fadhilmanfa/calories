@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewScreenSizes
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.muhammadfadhil0.calories.data.ai.AiPlan
 import com.muhammadfadhil0.calories.data.ai.AiPlanRepository
 import com.muhammadfadhil0.calories.data.ai.rememberAiPlanState
@@ -55,6 +56,8 @@ import com.muhammadfadhil0.calories.data.tubuh.rememberWeighInDue
 import com.muhammadfadhil0.calories.data.tampilan.applyAppNightMode
 import com.muhammadfadhil0.calories.data.tampilan.rememberThemeSetting
 import com.muhammadfadhil0.calories.data.tubuh.rememberOnboarded
+import com.muhammadfadhil0.calories.data.update.UpdateChecker
+import com.muhammadfadhil0.calories.data.update.clearDownloadedUpdates
 import com.muhammadfadhil0.calories.ui.components.AppDestination
 import com.muhammadfadhil0.calories.ui.components.AppLoader
 import com.muhammadfadhil0.calories.ui.components.ProActivatedDialog
@@ -62,6 +65,7 @@ import com.muhammadfadhil0.calories.ui.components.CaloriesBottomBar
 import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
 import com.muhammadfadhil0.calories.ui.components.ScanBottomSheet
 import com.muhammadfadhil0.calories.ui.components.ScanTipsSheet
+import com.muhammadfadhil0.calories.ui.components.UpdateSheet
 import com.muhammadfadhil0.calories.ui.components.shouldShowScanTips
 import com.muhammadfadhil0.calories.ui.pages.Analysis
 import com.muhammadfadhil0.calories.ui.pages.EditMeal
@@ -101,6 +105,8 @@ class MainActivity : ComponentActivity() {
             }
             CaloriesTheme(darkTheme = dark, dynamicColor = false) {
                 SignedInGate()
+                // Above every screen, Login and Plan included: an old version may need updating before anything works.
+                UpdateGate()
             }
         }
     }
@@ -131,6 +137,20 @@ class MainActivity : ComponentActivity() {
 // Same scrims enableEdgeToEdge uses by default (its own constants are private).
 private val LIGHT_SCRIM = Color.argb(0xe6, 0xFF, 0xFF, 0xFF)
 private val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
+
+@Composable
+private fun UpdateGate() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val offer by UpdateChecker.offer.collectAsState()
+    LaunchedEffect(Unit) { clearDownloadedUpdates(context) }
+    // Checks on every return to the app, not just a cold start (throttled inside autoCheck).
+    LifecycleResumeEffect(Unit) {
+        val job = scope.launch { UpdateChecker.autoCheck(context) }
+        onPauseOrDispose { job.cancel() }
+    }
+    offer?.let { UpdateSheet(info = it, onDismiss = UpdateChecker::dismiss) }
+}
 
 /** Login until there is a Supabase session, then the app. Each sign-in starts a sync. */
 @Composable

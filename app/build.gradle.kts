@@ -60,6 +60,8 @@ android {
                 enable = true
             }
             proguardFiles("proguard-rules.pro")
+            // Phones only: the x86 ML Kit libraries are for emulators and push the APK past Supabase's 50 MB limit.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             if (keystoreFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
     }

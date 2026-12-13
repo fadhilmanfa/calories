@@ -2,4 +2,6 @@
 <!-- Where the camera app writes a photo taken from Edit meal; see EditMeal.kt. -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <!-- Downloaded update APKs, handed to the package installer; see data/update/ApkInstaller.kt. -->
+    <cache-path name="updates" path="updates/" />
 </paths>

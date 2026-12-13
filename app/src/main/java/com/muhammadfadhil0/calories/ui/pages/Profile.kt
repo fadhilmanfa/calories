@@ -123,7 +123,7 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
         SettingsGroup(
             listOf(
                 SettingsEntry(R.drawable.ic_palette, "Display & preferences", "Theme and units", SettingsTone.SECONDARY) { onOpen(ProfileSection.TAMPILAN) },
-                SettingsEntry(R.drawable.ic_info, "About", "App version and info", SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
+                SettingsEntry(R.drawable.ic_info, "About", "App version and updates", SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
             )
         )
     }
