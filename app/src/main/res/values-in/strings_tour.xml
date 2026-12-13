@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Intro sheet -->
+    <string name="tour_intro_title">Kenalan dulu dengan Calories</string>
+    <string name="tour_intro_body">Sekilas tentang apa saja yang bisa kamu lakukan di sini.</string>
+    <string name="tour_feature_scan_title">Scan makananmu</string>
+    <string name="tour_feature_scan_body">Arahkan kamera ke makanan, AI akan memperkirakan kalorinya.</string>
+    <string name="tour_feature_manual_title">Catat sendiri</string>
+    <string name="tour_feature_manual_body">Ketik makanan beserta kalori dan makronya, tanpa perlu akun.</string>
+    <string name="tour_feature_daily_title">Pantau tiap hari</string>
+    <string name="tour_feature_daily_body">Lihat kalori dan protein hari ini dibanding targetmu.</string>
+    <string name="tour_feature_progress_title">Lihat perkembanganmu</string>
+    <string name="tour_feature_progress_body">Grafik mingguan dan catatan berat badan menunjukkan kemajuanmu.</string>
+    <string name="tour_show_me">Kenalkan saya</string>
+    <string name="tour_later">Nanti saja</string>
+
+    <!-- Spotlight steps -->
+    <string name="tour_tap_to_continue">Ketuk bagian yang disorot untuk lanjut</string>
+    <string name="tour_date_title">Pilih hari</string>
+    <string name="tour_date_body">Geser tanggal ke kiri atau ke kanan untuk melihat hari lain.</string>
+    <string name="tour_calories_title">Kalori sejauh ini</string>
+    <string name="tour_calories_body">Yang sudah kamu makan hari ini, atau pada tanggal yang dipilih di atas.</string>
+    <string name="tour_glance_title">Harimu sekilas</string>
+    <string name="tour_glance_body">Rincian singkat untuk tanggal terpilih: grafik minggu ini, protein, berat, dan daftar makanmu.</string>
+    <string name="tour_add_title">Catat makanan</string>
+    <string name="tour_add_body">Ketuk + setiap kali kamu makan.</string>
+    <string name="tour_scan_title">Coba scan</string>
+    <string name="tour_scan_body">Ketuk kamera. Ini hanya latihan, jadi tidak perlu akun.</string>
+
+    <!-- Practice scan -->
+    <string name="tour_tips_hint">Baca tips singkat ini, lalu ketuk Mengerti untuk mulai scan latihan.</string>
+    <string name="tour_detecting">Mencari makanan…</string>
+    <string name="tour_sample_name">Nasi goreng cakalang</string>
+    <string name="tour_sample_rice">Nasi goreng</string>
+    <string name="tour_sample_fish">Ikan cakalang</string>
+    <string name="tour_sample_egg">Telur</string>
+    <string name="tour_sample_crackers">Kerupuk udang</string>
+    <string name="tour_edit_hint">Kurang pas? Ketuk Edit untuk mengubah nama, kalori, atau porsinya.</string>
+    <string name="tour_save_hint">Sudah sesuai? Ketuk Simpan untuk menambahkannya ke hari ini.</string>
+
+    <!-- Done sheet -->
+    <string name="tour_done_title">Semua siap!</string>
+    <string name="tour_done_body">Terima kasih sudah mencoba Calories. Makanan latihan tadi akan dihapus supaya catatanmu mulai bersih.</string>
+    <string name="tour_done_bug">Menemukan bug atau punya ide? Silakan hubungi developer.</string>
+    <string name="tour_done_start">Mulai pakai Calories</string>
+</resources>

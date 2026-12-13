@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_choose">Choose your plan</string>
+    <string name="plan_pro_active">Pro · active</string>
+    <string name="plan_benefit_scan">AI meal scans from a photo</string>
+    <string name="plan_benefit_insights">AI insights on your eating</string>
+    <string name="plan_benefit_no_key">No API key needed</string>
+    <string name="plan_benefit_limit">Up to %1$d AI requests a day</string>
+    <string name="plan_benefit_pay">Pay with QRIS, e-wallet or bank transfer</string>
+    <string name="plan_byok">Use my own API key</string>
+    <string name="common_please_wait">Please wait…</string>
+    <string name="plan_pay_price">Pay %1$s</string>
+    <string name="plan_pay_midtrans">Pay with Midtrans</string>
+    <string name="common_continue">Continue</string>
+    <string name="plan_have_voucher">Have a voucher?</string>
+    <plurals name="plan_price_for_days">
+        <item quantity="one">%1$s for %2$d day</item>
+        <item quantity="other">%1$s for %2$d days</item>
+    </plurals>
+    <string name="pro_extended_title">Pro extended</string>
+    <string name="pro_now_title">You\'re Pro now</string>
+    <string name="pro_voucher_applied">Your voucher was applied and Pro is active.</string>
+    <string name="pro_voucher_extended_until">Your voucher added more Pro days. Pro is now active until %1$s.</string>
+    <string name="pro_voucher_applied_until">Your voucher was applied. Pro is active until %1$s.</string>
+    <string name="pro_checking_payment">Checking your payment…</string>
+    <string name="pro_payment_received">Payment received. Pro is active until %1$s.</string>
+    <string name="pro_payment_pending">Payment not confirmed yet. If you paid, Pro turns on within a few minutes.</string>
+    <string name="voucher_code_description">Voucher code, %1$d characters</string>
+    <string name="voucher_hint">Enter the %1$d-character code to add Pro days.</string>
+    <string name="voucher_redeem">Redeem</string>
+    <string name="checkout_no_browser">No browser found to open the payment page.</string>
+    <string name="checkout_sign_in">Sign in to buy Pro.</string>
+    <string name="checkout_failed">Could not start the payment. Try again.</string>
+    <string name="voucher_no_server">Couldn\'t reach the server. Check your internet and try again.</string>
+    <string name="voucher_applied">Voucher applied. Pro is active.</string>
+    <string name="voucher_already_used">You\'ve already used this voucher.</string>
+    <string name="voucher_expired">This voucher has expired.</string>
+    <string name="voucher_used_up">This voucher has been fully used.</string>
+    <string name="voucher_too_many">Too many tries. Try again in an hour.</string>
+    <string name="voucher_invalid">That voucher code isn\'t valid.</string>
+    <string name="plan_not_now">Not now</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="password_hide">Sembunyikan kata sandi</string>
+    <string name="password_show">Tampilkan kata sandi</string>
+    <string name="common_save">Simpan</string>
+    <string name="common_cancel">Batal</string>
+    <string name="common_back">Kembali</string>
+    <string name="common_edit">Ubah</string>
+    <string name="common_not_set">Belum diisi</string>
+    <string name="edit_number_above_zero">Masukkan angka di atas 0</string>
+    <string name="edit_time_from">Dari %1$s</string>
+    <string name="edit_time_until">Sampai %1$s</string>
+    <string name="edit_time_same">Waktu mulai dan selesai tidak boleh sama</string>
+    <string name="edit_number_range">Masukkan angka dari %1$d sampai %2$d</string>
+    <string name="edit_birthday">Tanggal lahir</string>
+    <string name="edit_birthday_format">HH/BB/TTTT</string>
+    <string name="edit_birthday_invalid">Masukkan tanggal yang benar dan bukan di masa depan</string>
+    <plurals name="age_years">
+        <item quantity="other">%1$d tahun</item>
+    </plurals>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="activity_low">Rendah</string>
+    <string name="activity_moderate">Sedang</string>
+    <string name="activity_high">Tinggi</string>
+    <string name="sex_male">Laki-laki</string>
+    <string name="sex_female">Perempuan</string>
+    <string name="meal_breakfast">Sarapan</string>
+    <string name="meal_lunch">Makan siang</string>
+    <string name="meal_dinner">Makan malam</string>
+    <string name="meal_snack">Camilan</string>
+    <string name="language_system">Ikuti sistem</string>
+    <string name="language">Bahasa</string>
+</resources>

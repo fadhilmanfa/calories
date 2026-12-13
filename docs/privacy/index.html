@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy Policy · Calories</title>
+<meta name="description" content="How the Calories app collects, uses and protects your data.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F0D13" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.png">
+<style>
+  /* Same colour roles as the app (CaloriesTheme, Material 3 baseline with its own primary/background). */
+  :root {
+    --primary: #6650A4;
+    --on-primary: #FFFFFF;
+    --primary-container: #EADDFF;
+    --on-primary-container: #4F378B;
+    --surface-lowest: #FFFFFF;
+    --surface-container: #F3EDF7;
+    --surface-container-high: #ECE6F0;
+    --on-surface: #1D1B20;
+    --on-surface-variant: #49454F;
+    --outline-variant: #CAC4D0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --primary: #D0BCFF;
+      --on-primary: #381E72;
+      --primary-container: #4F378B;
+      --on-primary-container: #EADDFF;
+      --surface-lowest: #0F0D13;
+      --surface-container: #211F26;
+      --surface-container-high: #2B2930;
+      --on-surface: #E6E0E9;
+      --on-surface-variant: #CAC4D0;
+      --outline-variant: #49454F;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--surface-lowest);
+    color: var(--on-surface);
+    /* Roboto on Android, the system font elsewhere; no web font, so the page loads nothing from third parties. */
+    font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.25px;
+  }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 24px 48px; }
+
+  header { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 16px 0 8px; }
+  .app-icon { width: 80px; height: 80px; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.2); background: #fff; }
+  .eyebrow { font-size: 16px; line-height: 24px; letter-spacing: .15px; font-weight: 500; color: var(--primary); margin: 0; }
+  h1 { font-size: 28px; line-height: 36px; font-weight: 400; margin: 0; }
+  .updated { color: var(--on-surface-variant); margin: 0; }
+
+  /* Material 3 segmented button, like the app's choice chips. */
+  .segmented { display: inline-flex; border: 1px solid var(--outline-variant); border-radius: 20px; overflow: hidden; margin-top: 8px; }
+  .segmented button {
+    font: inherit; font-size: 14px; font-weight: 500; letter-spacing: .1px;
+    min-width: 112px; height: 40px; padding: 0 16px; border: 0; cursor: pointer;
+    background: transparent; color: var(--on-surface);
+  }
+  .segmented button + button { border-left: 1px solid var(--outline-variant); }
+  .segmented button[aria-pressed="true"] { background: var(--primary-container); color: var(--on-primary-container); }
+
+  .sections { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+  /* Same card as the app's Section: 24dp corners, surfaceContainer, primary labelLarge title. */
+  section { background: var(--surface-container); border-radius: 24px; padding: 16px; }
+  section h2 { font-size: 14px; line-height: 20px; letter-spacing: .1px; font-weight: 500; color: var(--primary); margin: 0 0 8px; }
+  section p { margin: 0 0 8px; }
+  section p:last-child, section ul:last-child { margin-bottom: 0; }
+  section ul { margin: 0 0 8px; padding-left: 20px; }
+  section li { margin: 4px 0; }
+  .summary { background: var(--primary-container); color: var(--on-primary-container); }
+  .summary h2 { color: var(--on-primary-container); }
+  strong { font-weight: 500; }
+  a { color: var(--primary); }
+
+  footer { text-align: center; color: var(--on-surface-variant); margin-top: 32px; font-size: 12px; line-height: 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img class="app-icon" src="icon.png" alt="" width="80" height="80">
+    <p class="eyebrow">Calories</p>
+    <h1 data-en="Privacy Policy" data-id="Kebijakan Privasi">Privacy Policy</h1>
+    <p class="updated" data-en="Last updated: 13 December 2026" data-id="Terakhir diperbarui: 13 Desember 2026">Last updated: 13 December 2026</p>
+    <div class="segmented" role="group" aria-label="Language / Bahasa">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="id" aria-pressed="false">Indonesia</button>
+    </div>
+  </header>
+
+  <!-- English -->
+  <div class="sections" lang="en" data-content="en">
+    <section class="summary">
+      <h2>In short</h2>
+      <ul>
+        <li>You can use Calories without an account. Until you sign in, everything stays on your phone.</li>
+        <li>With an account, your profile, meals, meal photos and weigh-ins are stored in our database so they sync across your devices.</li>
+        <li>Meal photos and descriptions are sent to an AI provider only when you use an AI feature.</li>
+        <li>No ads, no analytics or tracking, and we never sell your data.</li>
+        <li>You can delete your account and all of its data from inside the app.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Using Calories without an account</h2>
+      <p>Your goal, meals, weigh-ins and settings are saved only on your phone. Nothing is sent to our servers. AI features need an account, so they are off in this mode.</p>
+      <p>If you later sign in, what you recorded on the phone is uploaded to your new account.</p>
+    </section>
+
+    <section>
+      <h2>What we store when you have an account</h2>
+      <ul>
+        <li><strong>Account:</strong> your email address and, if you sign in with Google, the name and email Google shares with us.</li>
+        <li><strong>Body profile and goals:</strong> name, sex, date of birth (or age), height, weight, target weight, activity level, daily calorie and protein goals, pace, and your usual meal times.</li>
+        <li><strong>Food log:</strong> each meal's name, calories, macros, ingredients, meal type, time and photo.</li>
+        <li><strong>Weigh-ins:</strong> your weight and when you measured it.</li>
+        <li><strong>Preferences:</strong> theme, weigh-in reminder day and time, and which AI option you chose.</li>
+        <li><strong>Pro status:</strong> whether Pro is active and until when. Payment details are handled by Midtrans; we never see your card or bank details.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>What stays on your phone only</h2>
+      <p>The AI log (a record of AI requests on this phone), your own AI API key, AI settings, cached AI recommendations and your language choice are never sent to our servers.</p>
+    </section>
+
+    <section>
+      <h2>AI features</h2>
+      <p>When you scan a meal, use AI calorie estimates for a meal you typed, or ask for an AI insight, the photo or description (and, for insights, a summary of that period's meals with your goals, weight, target weight and activity level) is sent to an AI provider to produce an estimate:</p>
+      <ul>
+        <li><strong>Pro:</strong> the request goes through our server to a third-party AI provider we choose. We don't keep the photo there; the result is saved to your food log only if you save it.</li>
+        <li><strong>Your own key (BYOK):</strong> the request goes straight from your phone to the provider you picked (Anthropic Claude, Google Gemini, OpenAI, or a custom endpoint you enter), under that provider's own privacy policy.</li>
+      </ul>
+      <p>Detecting that food is in front of the camera (auto-capture) happens on your phone with Google ML Kit; those camera frames are not uploaded.</p>
+      <p>AI results are estimates, not medical or nutritional advice.</p>
+    </section>
+
+    <section>
+      <h2>Permissions</h2>
+      <ul>
+        <li><strong>Camera:</strong> to scan meals. Used only while the scan screen is open.</li>
+        <li><strong>Notifications:</strong> for the weekly weigh-in reminder. You can turn it off in the app or in Android settings.</li>
+        <li><strong>Install apps:</strong> to install Calories updates you download from inside the app.</li>
+        <li><strong>Internet:</strong> to sync your account, use AI features and check for updates.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Services we use</h2>
+      <ul>
+        <li><strong>Supabase:</strong> account sign-in, database and photo storage.</li>
+        <li><strong>Google:</strong> "Sign in with Google", if you choose it.</li>
+        <li><strong>Midtrans:</strong> payments for Pro.</li>
+        <li><strong>AI providers:</strong> as described above, only when you use an AI feature.</li>
+      </ul>
+      <p>Each service only gets what it needs to do its job.</p>
+    </section>
+
+    <section>
+      <h2>How your data is protected</h2>
+      <p>Data travels over encrypted connections (HTTPS). In our database, each row is locked to its owner, so an account can only read and change its own data. Meal photos are stored privately and are not publicly accessible.</p>
+    </section>
+
+    <section>
+      <h2>Deleting your data</h2>
+      <ul>
+        <li><strong>Delete account</strong> (Profile → Account) permanently removes your account, profile, meals, photos and weigh-ins from our servers and from the phone.</li>
+        <li><strong>Sign out</strong> removes your data from the phone; it stays in your account.</li>
+        <li>Without an account, uninstalling the app or clearing its data removes everything.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Children</h2>
+      <p>Calories is not meant for children under 13, and we don't knowingly collect their data.</p>
+    </section>
+
+    <section>
+      <h2>Changes to this policy</h2>
+      <p>If we change how we handle your data, we'll update this page and the date at the top.</p>
+    </section>
+
+    <section>
+      <h2>Contact</h2>
+      <p>Questions, requests or a bug to report? Open an issue at <a href="https://github.com/fadhilmanfa/calories/issues">github.com/fadhilmanfa/calories</a>.</p>
+    </section>
+  </div>
+
+  <!-- Bahasa Indonesia -->
+  <div class="sections" lang="id" data-content="id" hidden>
+    <section class="summary">
+      <h2>Ringkasnya</h2>
+      <ul>
+        <li>Calories bisa dipakai tanpa akun. Selama belum masuk, semua data tetap di HP-mu.</li>
+        <li>Dengan akun, profil, makanan, foto makanan, dan catatan berat disimpan di database kami supaya tersinkron di semua perangkatmu.</li>
+        <li>Foto dan deskripsi makanan dikirim ke penyedia AI hanya saat kamu memakai fitur AI.</li>
+        <li>Tanpa iklan, tanpa analitik atau pelacakan, dan kami tidak pernah menjual datamu.</li>
+        <li>Kamu bisa menghapus akun beserta semua datanya langsung dari aplikasi.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Memakai Calories tanpa akun</h2>
+      <p>Target, makanan, berat, dan pengaturanmu hanya disimpan di HP. Tidak ada yang dikirim ke server kami. Fitur AI butuh akun, jadi tidak aktif dalam mode ini.</p>
+      <p>Kalau nanti kamu masuk, yang sudah kamu catat di HP akan diunggah ke akun barumu.</p>
+    </section>
+
+    <section>
+      <h2>Yang kami simpan kalau kamu punya akun</h2>
+      <ul>
+        <li><strong>Akun:</strong> alamat email, dan kalau masuk dengan Google, nama serta email yang dibagikan Google.</li>
+        <li><strong>Profil tubuh dan target:</strong> nama, jenis kelamin, tanggal lahir (atau usia), tinggi, berat, target berat, tingkat aktivitas, target kalori dan protein harian, kecepatan target, dan jam makan biasamu.</li>
+        <li><strong>Catatan makanan:</strong> nama, kalori, makro, bahan, jenis waktu makan, jam, dan foto setiap makanan.</li>
+        <li><strong>Catatan berat:</strong> berat badan dan kapan ditimbang.</li>
+        <li><strong>Preferensi:</strong> tema, hari dan jam pengingat timbang, dan pilihan jalur AI.</li>
+        <li><strong>Status Pro:</strong> apakah Pro aktif dan sampai kapan. Pembayaran diproses Midtrans; kami tidak pernah melihat data kartu atau rekeningmu.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Yang hanya ada di HP-mu</h2>
+      <p>Log AI (catatan permintaan AI di HP ini), API key AI milikmu, setelan AI, cache rekomendasi AI, dan pilihan bahasa tidak pernah dikirim ke server kami.</p>
+    </section>
+
+    <section>
+      <h2>Fitur AI</h2>
+      <p>Saat kamu scan makanan, meminta AI memperkirakan kalori makanan yang kamu ketik, atau meminta insight AI, foto atau deskripsinya (dan untuk insight, ringkasan makanan pada periode itu beserta target, berat, target berat, dan tingkat aktivitasmu) dikirim ke penyedia AI untuk menghasilkan perkiraan:</p>
+      <ul>
+        <li><strong>Pro:</strong> permintaan lewat server kami ke penyedia AI pihak ketiga yang kami pilih. Foto tidak kami simpan di sana; hasilnya baru masuk catatan makanan kalau kamu menyimpannya.</li>
+        <li><strong>Key sendiri (BYOK):</strong> permintaan dikirim langsung dari HP ke penyedia pilihanmu (Anthropic Claude, Google Gemini, OpenAI, atau endpoint kustom yang kamu isi), dan tunduk pada kebijakan privasi penyedia tersebut.</li>
+      </ul>
+      <p>Pendeteksian makanan di depan kamera (ambil otomatis) dilakukan di HP dengan Google ML Kit; gambar kamera tersebut tidak diunggah.</p>
+      <p>Hasil AI adalah perkiraan, bukan saran medis atau gizi.</p>
+    </section>
+
+    <section>
+      <h2>Izin aplikasi</h2>
+      <ul>
+        <li><strong>Kamera:</strong> untuk scan makanan. Hanya dipakai saat layar scan terbuka.</li>
+        <li><strong>Notifikasi:</strong> untuk pengingat timbang mingguan. Bisa dimatikan di aplikasi atau di pengaturan Android.</li>
+        <li><strong>Instal aplikasi:</strong> untuk memasang pembaruan Calories yang diunduh dari dalam aplikasi.</li>
+        <li><strong>Internet:</strong> untuk sinkronisasi akun, fitur AI, dan cek pembaruan.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Layanan yang kami pakai</h2>
+      <ul>
+        <li><strong>Supabase:</strong> login akun, database, dan penyimpanan foto.</li>
+        <li><strong>Google:</strong> "Masuk dengan Google", kalau kamu memilihnya.</li>
+        <li><strong>Midtrans:</strong> pembayaran Pro.</li>
+        <li><strong>Penyedia AI:</strong> seperti dijelaskan di atas, hanya saat kamu memakai fitur AI.</li>
+      </ul>
+      <p>Setiap layanan hanya mendapat data yang diperlukan untuk tugasnya.</p>
+    </section>
+
+    <section>
+      <h2>Cara datamu dilindungi</h2>
+      <p>Data dikirim lewat koneksi terenkripsi (HTTPS). Di database kami, setiap baris dikunci untuk pemiliknya, jadi sebuah akun hanya bisa membaca dan mengubah datanya sendiri. Foto makanan disimpan secara privat dan tidak bisa diakses publik.</p>
+    </section>
+
+    <section>
+      <h2>Menghapus datamu</h2>
+      <ul>
+        <li><strong>Hapus akun</strong> (Profil → Akun) menghapus permanen akun, profil, makanan, foto, dan catatan berat dari server kami dan dari HP.</li>
+        <li><strong>Keluar</strong> menghapus data dari HP; datanya tetap ada di akunmu.</li>
+        <li>Tanpa akun, menghapus aplikasi atau menghapus datanya akan menghapus semuanya.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Anak-anak</h2>
+      <p>Calories tidak ditujukan untuk anak di bawah 13 tahun, dan kami tidak dengan sengaja mengumpulkan data mereka.</p>
+    </section>
+
+    <section>
+      <h2>Perubahan kebijakan</h2>
+      <p>Kalau cara kami mengelola datamu berubah, halaman ini dan tanggal di atas akan kami perbarui.</p>
+    </section>
+
+    <section>
+      <h2>Kontak</h2>
+      <p>Ada pertanyaan, permintaan, atau bug yang ingin dilaporkan? Buat issue di <a href="https://github.com/fadhilmanfa/calories/issues">github.com/fadhilmanfa/calories</a>.</p>
+    </section>
+  </div>
+
+  <footer>© 2026 Calories</footer>
+</main>
+<script>
+  // ?lang=id (sent by the app in Indonesian) or the browser language picks the version; the buttons switch it.
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var fromUrl = params.get("lang");
+    var initial = fromUrl === "id" || fromUrl === "en" ? fromUrl
+      : ((navigator.language || "").toLowerCase().indexOf("id") === 0 || (navigator.language || "").toLowerCase().indexOf("in") === 0 ? "id" : "en");
+
+    function show(lang) {
+      document.documentElement.lang = lang;
+      document.querySelectorAll("[data-content]").forEach(function (el) { el.hidden = el.dataset.content !== lang; });
+      document.querySelectorAll("[data-lang]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
+      document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.dataset[lang]; });
+      document.title = (lang === "id" ? "Kebijakan Privasi" : "Privacy Policy") + " · Calories";
+    }
+    document.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        show(b.dataset.lang);
+        var url = new URL(location.href);
+        url.searchParams.set("lang", b.dataset.lang);
+        history.replaceState(null, "", url);
+      });
+    });
+    show(initial);
+  })();
+</script>
+</body>
+</html>

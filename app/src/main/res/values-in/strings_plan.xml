@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plan_choose">Pilih paketmu</string>
+    <string name="plan_pro_active">Pro · aktif</string>
+    <string name="plan_benefit_scan">Scan makanan dengan AI dari foto</string>
+    <string name="plan_benefit_insights">Insight AI tentang pola makanmu</string>
+    <string name="plan_benefit_no_key">Tidak perlu API key</string>
+    <string name="plan_benefit_limit">Hingga %1$d permintaan AI per hari</string>
+    <string name="plan_benefit_pay">Bayar dengan QRIS, e-wallet, atau transfer bank</string>
+    <string name="plan_byok">Pakai API key sendiri</string>
+    <string name="common_please_wait">Mohon tunggu…</string>
+    <string name="plan_pay_price">Bayar %1$s</string>
+    <string name="plan_pay_midtrans">Bayar dengan Midtrans</string>
+    <string name="common_continue">Lanjutkan</string>
+    <string name="plan_have_voucher">Punya voucher?</string>
+    <plurals name="plan_price_for_days">
+        <item quantity="other">%1$s untuk %2$d hari</item>
+    </plurals>
+    <string name="pro_extended_title">Pro diperpanjang</string>
+    <string name="pro_now_title">Kamu sekarang Pro</string>
+    <string name="pro_voucher_applied">Vouchermu sudah dipakai dan Pro aktif.</string>
+    <string name="pro_voucher_extended_until">Vouchermu menambah hari Pro. Pro sekarang aktif sampai %1$s.</string>
+    <string name="pro_voucher_applied_until">Vouchermu sudah dipakai. Pro aktif sampai %1$s.</string>
+    <string name="pro_checking_payment">Mengecek pembayaranmu…</string>
+    <string name="pro_payment_received">Pembayaran diterima. Pro aktif sampai %1$s.</string>
+    <string name="pro_payment_pending">Pembayaran belum terkonfirmasi. Kalau sudah membayar, Pro akan aktif dalam beberapa menit.</string>
+    <string name="voucher_code_description">Kode voucher, %1$d karakter</string>
+    <string name="voucher_hint">Masukkan kode %1$d karakter untuk menambah hari Pro.</string>
+    <string name="voucher_redeem">Tukar</string>
+    <string name="checkout_no_browser">Tidak ada browser untuk membuka halaman pembayaran.</string>
+    <string name="checkout_sign_in">Masuk untuk membeli Pro.</string>
+    <string name="checkout_failed">Tidak bisa memulai pembayaran. Coba lagi.</string>
+    <string name="voucher_no_server">Tidak bisa menghubungi server. Periksa internet lalu coba lagi.</string>
+    <string name="voucher_applied">Voucher berhasil dipakai. Pro aktif.</string>
+    <string name="voucher_already_used">Kamu sudah memakai voucher ini.</string>
+    <string name="voucher_expired">Voucher ini sudah kedaluwarsa.</string>
+    <string name="voucher_used_up">Kuota voucher ini sudah habis.</string>
+    <string name="voucher_too_many">Terlalu banyak percobaan. Coba lagi dalam satu jam.</string>
+    <string name="voucher_invalid">Kode voucher tidak valid.</string>
+    <string name="plan_not_now">Nanti saja</string>
+</resources>

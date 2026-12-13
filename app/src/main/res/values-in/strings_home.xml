@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_log_weight">Catat berat</string>
+    <string name="home_log_weight_hint">Timbang di pagi hari sebelum makan supaya hasilnya bisa dibandingkan.</string>
+    <string name="home_back_to_today">Kembali ke hari ini</string>
+    <string name="home_open_analysis">Buka analisismu</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_add">Tambah</string>
+    <string name="nav_add_meal">Tambah makanan</string>
+    <string name="nav_expanded">Terbuka</string>
+    <string name="nav_collapsed">Tertutup</string>
+    <string name="nav_scan_meal">Scan makanan</string>
+    <string name="nav_enter_manually">Isi manual</string>
+    <string name="nav_needs_attention">Perlu perhatian</string>
+    <string name="summary_remaining">Sisa %1$d</string>
+    <string name="summary_previous_day">Hari sebelumnya</string>
+    <string name="summary_next_day">Hari berikutnya</string>
+    <plurals name="week_streak">
+        <item quantity="other">%1$d hari berturut-turut</item>
+    </plurals>
+    <string name="chart_empty">Catat minimal 1 makanan untuk melihat grafik</string>
+    <string name="chart_nothing_logged">tidak ada catatan</string>
+    <string name="chart_over_goal">di atas target</string>
+    <string name="chart_within_goal">dalam target</string>
+</resources>
