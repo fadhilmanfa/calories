@@ -58,7 +58,6 @@ fun Ai(
     val closeSheet = { editing = null }
     val plans = remember { AiPlanRepository(context) }
     val (plan, entitlement) = rememberAiPlanState().value
-    var planMessage by remember { mutableStateOf<String?>(null) }
     val purchase = rememberProPurchase()
     LaunchedEffect(Unit) { runCatching { plans.refreshEntitlement() } }
 
@@ -70,12 +69,11 @@ fun Ai(
                 purchase.start()
             } else {
                 plans.plan = chosen
-                planMessage = null
             }
         }, closeSheet)
         "Voucher" -> VoucherCodeSheet(
             onRedeem = plans::redeemVoucher,
-            onSuccess = { closeSheet(); planMessage = it },
+            onSuccess = closeSheet,
             onDismiss = closeSheet
         )
         "API key" -> TextSheet(
@@ -132,7 +130,7 @@ fun Ai(
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             InfoRow("Redeem voucher", onClick = { editing = "Voucher" }) { EditableValue("") }
-            (purchase.message ?: planMessage)?.let {
+            purchase.message?.let {
                 Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

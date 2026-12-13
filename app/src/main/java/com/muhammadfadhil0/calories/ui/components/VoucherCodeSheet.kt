@@ -49,13 +49,13 @@ const val VOUCHER_CODE_LENGTH = 7
 
 /**
  * Voucher entry as 7 boxes, like an OTP field. Stays open on an error so the user can fix the code;
- * closes and reports [onSuccess] once the server accepts it.
+ * closes once the server accepts it and leaves the confirmation to [ProActivatedDialog].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoucherCodeSheet(
     onRedeem: suspend (String) -> VoucherResult,
-    onSuccess: (message: String) -> Unit,
+    onSuccess: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -74,7 +74,8 @@ fun VoucherCodeSheet(
                 busy = false
                 if (result.success) {
                     sheetState.hide()
-                    onSuccess(result.message)
+                    ProActivation.confirmed = ProActivated(result.proUntil, result.extended)
+                    onSuccess()
                 } else {
                     error = result.message
                 }

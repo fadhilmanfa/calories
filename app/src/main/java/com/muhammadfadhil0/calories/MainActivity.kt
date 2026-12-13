@@ -57,6 +57,7 @@ import com.muhammadfadhil0.calories.data.tampilan.rememberThemeSetting
 import com.muhammadfadhil0.calories.data.tubuh.rememberOnboarded
 import com.muhammadfadhil0.calories.ui.components.AppDestination
 import com.muhammadfadhil0.calories.ui.components.AppLoader
+import com.muhammadfadhil0.calories.ui.components.ProActivatedDialog
 import com.muhammadfadhil0.calories.ui.components.CaloriesBottomBar
 import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
 import com.muhammadfadhil0.calories.ui.components.ScanBottomSheet
@@ -213,6 +214,8 @@ private fun OnboardingGate(background: Modifier) {
             }
         }
     }
+    // Outside AnimatedContent: a voucher redeemed on the Plan screen moves to the app before this shows.
+    ProActivatedDialog()
 }
 
 // Full-screen pages shown instead of the tabs. Derived from saveable state, so it needs no Saver itself.

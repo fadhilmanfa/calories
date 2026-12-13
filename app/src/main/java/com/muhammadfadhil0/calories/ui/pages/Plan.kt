@@ -56,7 +56,6 @@ fun Plan(modifier: Modifier = Modifier) {
     val proActive = entitlement?.proActive == true
     var selected by rememberSaveable { mutableStateOf(AiPlan.PRO) }
     var voucherOpen by rememberSaveable { mutableStateOf(false) }
-    var message by rememberSaveable { mutableStateOf<String?>(null) }
     val purchase = rememberProPurchase()
 
     // Pro may already be active (voucher on another phone); offline just keeps the cached value.
@@ -64,7 +63,7 @@ fun Plan(modifier: Modifier = Modifier) {
 
     if (voucherOpen) VoucherCodeSheet(
         onRedeem = repo::redeemVoucher,
-        onSuccess = { voucherOpen = false; message = it },
+        onSuccess = { voucherOpen = false },
         onDismiss = { voucherOpen = false }
     )
 
@@ -75,7 +74,7 @@ fun Plan(modifier: Modifier = Modifier) {
         proDailyLimit = entitlement?.proDailyLimit?.takeIf { it > 0 },
         proPrice = entitlement?.proPriceIdr?.takeIf { it > 0 }?.let { "${formatRupiah(it)} for ${entitlement.proPeriodDays} days" },
         busy = purchase.busy,
-        message = purchase.message ?: message,
+        message = purchase.message,
         onRedeem = { voucherOpen = true },
         // Pro not active yet: pay first; the gate moves on by itself once the server confirms it.
         onContinue = { if (selected == AiPlan.PRO && !proActive) purchase.start() else repo.plan = selected },

@@ -131,6 +131,8 @@ class AiPlanRepository(private val context: Context) {
 
     /** Redeems [code]. Returns a message for the user; on success Pro is active and chosen. */
     suspend fun redeemVoucher(code: String): VoucherResult = withContext(Dispatchers.IO) {
+        // A voucher on top of active Pro adds days, so the confirmation says "extended".
+        val wasPro = entitlement?.proActive == true
         val result = try {
             supabase.postgrest.rpc("redeem_voucher", buildJsonObject { put("p_code", code) }).decodeAs<JsonObject>()
         } catch (e: Exception) {
@@ -142,7 +144,9 @@ class AiPlanRepository(private val context: Context) {
                 // The server already set profiles.ai_plan; mirror it without waiting for the next pull.
                 prefs.edit().putString(AI_PLAN_KEY, AiPlan.PRO.id).apply()
                 runCatching { refreshEntitlement() }
-                VoucherResult(true, "Voucher applied. Pro is active.")
+                val proUntil = result["pro_until"]?.jsonPrimitive?.contentOrNull
+                    ?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+                VoucherResult(true, "Voucher applied. Pro is active.", proUntil, extended = wasPro)
             }
             "already_redeemed" -> VoucherResult(false, "You've already used this voucher.")
             "expired" -> VoucherResult(false, "This voucher has expired.")
@@ -153,7 +157,12 @@ class AiPlanRepository(private val context: Context) {
     }
 }
 
-class VoucherResult(val success: Boolean, val message: String)
+class VoucherResult(
+    val success: Boolean,
+    val message: String,
+    val proUntil: Long? = null,
+    val extended: Boolean = false
+)
 
 /** The chosen plan and cached entitlement, updated whenever sync or a refresh writes them. */
 @Composable
