@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meal_edit_title">Ubah makanan</string>
+    <string name="meal_photo_open_failed">Tidak bisa membuka foto ini</string>
+    <string name="common_saving">Menyimpan…</string>
+    <string name="meal_enter_name">Masukkan nama</string>
+    <string name="meal_calories">Kalori</string>
+    <string name="meal_kcal_from_items">Total dari rincian di bawah</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Karbo</string>
+    <string name="macro_fat">Lemak</string>
+    <string name="meal_type">Waktu makan</string>
+    <string name="meal_breakdown">Rincian</string>
+    <string name="meal_item">Item</string>
+    <string name="meal_item_lower">item</string>
+    <string name="meal_remove_item">Hapus %1$s</string>
+    <string name="meal_item_weight">Berat</string>
+    <string name="meal_add_item">Tambah item</string>
+    <string name="meal_delete_title">Hapus makanan ini?</string>
+    <string name="meal_delete_body">%1$s beserta fotonya akan dihapus. Tindakan ini tidak bisa dibatalkan.</string>
+    <string name="common_delete">Hapus</string>
+    <string name="meal_estimates_warning">Kalori adalah perkiraan</string>
+    <string name="meal_no_breakdown">Tidak ada rincian untuk makanan ini.</string>
+    <string name="meal_todays_meals">Makanan hari ini</string>
+    <string name="meal_no_food_logged">Belum ada makanan</string>
+    <string name="photo_allow_camera">Izinkan akses kamera untuk mengambil foto</string>
+    <string name="photo_meal">Foto makanan</string>
+    <string name="photo_change">Ganti foto</string>
+    <string name="photo_add">Tambah foto</string>
+    <string name="photo_take">Ambil foto</string>
+    <string name="photo_gallery">Pilih dari galeri</string>
+</resources>

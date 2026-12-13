@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -77,22 +79,22 @@ private fun ColumnScope.AiLogDetailBody(log: AiLogEntry, photo: ImageBitmap?) {
             color = MaterialTheme.colorScheme.surfaceVariant
         ) {
             if (photo != null) {
-                Image(bitmap = photo, contentDescription = "Photo sent to the AI", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Image(bitmap = photo, contentDescription = stringResource(R.string.ailog_photo_sent), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         }
         Spacer(Modifier.height(16.dp))
     }
-    Text(log.feature, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+    Text(aiFeatureLabel(log.feature), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
     Text(
-        text = if (log.success) "Success" else "Failed",
+        text = stringResource(if (log.success) R.string.ailog_success else R.string.ailog_failed),
         style = MaterialTheme.typography.titleMedium,
         color = if (log.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
     )
     Spacer(Modifier.height(12.dp))
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        DetailRow("Time", SimpleDateFormat("EEE, d MMM yyyy · HH:mm:ss", Locale.getDefault()).format(Date(log.startedAt)))
-        DetailRow("Duration", formatDuration(log.durationMs))
+        DetailRow(stringResource(R.string.notif_time), SimpleDateFormat("EEE, d MMM yyyy · HH:mm:ss", Locale.getDefault()).format(Date(log.startedAt)))
+        DetailRow(stringResource(R.string.pace_duration), formatDuration(log.durationMs))
         DetailRow("Provider", log.provider)
         DetailRow("Model", log.model)
     }
@@ -104,8 +106,8 @@ private fun ColumnScope.AiLogDetailBody(log: AiLogEntry, photo: ImageBitmap?) {
 
     Spacer(Modifier.height(16.dp))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    CodeBlock("Response", prettyJson(log.response).ifBlank { "(empty)" })
-    CodeBlock("Request", log.request)
+    CodeBlock(stringResource(R.string.ailog_response), prettyJson(log.response).ifBlank { stringResource(R.string.ailog_empty_value) })
+    CodeBlock(stringResource(R.string.ailog_request), log.request)
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,7 +74,9 @@ fun Plan(modifier: Modifier = Modifier) {
         onSelect = { selected = it },
         proActive = proActive,
         proDailyLimit = entitlement?.proDailyLimit?.takeIf { it > 0 },
-        proPrice = entitlement?.proPriceIdr?.takeIf { it > 0 }?.let { "${formatRupiah(it)} for ${entitlement.proPeriodDays} days" },
+        proPrice = entitlement?.proPriceIdr?.takeIf { it > 0 }?.let {
+            pluralStringResource(R.plurals.plan_price_for_days, entitlement.proPeriodDays, formatRupiah(it), entitlement.proPeriodDays)
+        },
         busy = purchase.busy,
         message = purchase.message,
         onRedeem = { voucherOpen = true },
@@ -105,25 +109,25 @@ private fun PlanContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Choose your plan",
+                text = stringResource(R.string.plan_choose),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlanCard(
-                    title = if (proActive) "Pro · active" else "Pro",
+                    title = if (proActive) stringResource(R.string.plan_pro_active) else "Pro",
                     selected = selected == AiPlan.PRO,
                     onClick = { onSelect(AiPlan.PRO) },
                     benefits = listOfNotNull(
-                        R.drawable.ic_photo_camera to "AI meal scans from a photo",
-                        R.drawable.ic_spark to "AI insights on your eating",
-                        R.drawable.ic_key to "No API key needed",
-                        proDailyLimit?.let { R.drawable.ic_bar_chart to "Up to $it AI requests a day" },
-                        R.drawable.ic_payments to "Pay with QRIS, e-wallet or bank transfer"
+                        R.drawable.ic_photo_camera to stringResource(R.string.plan_benefit_scan),
+                        R.drawable.ic_spark to stringResource(R.string.plan_benefit_insights),
+                        R.drawable.ic_key to stringResource(R.string.plan_benefit_no_key),
+                        proDailyLimit?.let { R.drawable.ic_bar_chart to stringResource(R.string.plan_benefit_limit, it) },
+                        R.drawable.ic_payments to stringResource(R.string.plan_benefit_pay)
                     )
                 )
                 PlanCard(
-                    title = "Use my own API key",
+                    title = stringResource(R.string.plan_byok),
                     selected = selected == AiPlan.BYOK,
                     onClick = { onSelect(AiPlan.BYOK) }
                 )
@@ -146,13 +150,13 @@ private fun PlanContent(
             Button(onClick = onContinue, enabled = !busy, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
                 Text(
                     when {
-                        busy -> "Please wait…"
-                        paying -> proPrice?.let { "Pay $it" } ?: "Pay with Midtrans"
-                        else -> "Continue"
+                        busy -> stringResource(R.string.common_please_wait)
+                        paying -> proPrice?.let { stringResource(R.string.plan_pay_price, it) } ?: stringResource(R.string.plan_pay_midtrans)
+                        else -> stringResource(R.string.common_continue)
                     }
                 )
             }
-            TextButton(onClick = onRedeem, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Have a voucher?") }
+            TextButton(onClick = onRedeem, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.plan_have_voucher)) }
         }
     }
 }

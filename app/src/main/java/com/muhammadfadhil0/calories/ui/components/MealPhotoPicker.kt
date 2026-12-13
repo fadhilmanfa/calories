@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ import java.io.File
 @Composable
 fun MealPhotoPicker(photo: ImageBitmap?, loading: Boolean, onPicked: (Uri) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var menuOpen by remember { mutableStateOf(false) }
     // Saveable: the camera app may run long enough for this activity to be recreated.
     var captureUri by rememberSaveable { mutableStateOf<Uri?>(null) }
@@ -81,7 +84,7 @@ fun MealPhotoPicker(photo: ImageBitmap?, loading: Boolean, onPicked: (Uri) -> Un
     // The app declares CAMERA (for scanning), so Android refuses the camera intent until it is granted.
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchCamera()
-        else Toast.makeText(context, "Allow camera access to take a photo", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(context, resources.getString(R.string.photo_allow_camera), Toast.LENGTH_SHORT).show()
     }
 
     Surface(
@@ -94,7 +97,7 @@ fun MealPhotoPicker(photo: ImageBitmap?, loading: Boolean, onPicked: (Uri) -> Un
                 loading -> AppLoader(Modifier.align(Alignment.Center))
                 photo != null -> Image(
                     bitmap = photo,
-                    contentDescription = "Meal photo",
+                    contentDescription = stringResource(R.string.photo_meal),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -113,11 +116,11 @@ fun MealPhotoPicker(photo: ImageBitmap?, loading: Boolean, onPicked: (Uri) -> Un
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(if (photo != null) "Change photo" else "Add photo")
+                    Text(stringResource(if (photo != null) R.string.photo_change else R.string.photo_add))
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Take photo") },
+                        text = { Text(stringResource(R.string.photo_take)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) },
                         onClick = {
                             menuOpen = false
@@ -127,7 +130,7 @@ fun MealPhotoPicker(photo: ImageBitmap?, loading: Boolean, onPicked: (Uri) -> Un
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Choose from gallery") },
+                        text = { Text(stringResource(R.string.photo_gallery)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_image), contentDescription = null) },
                         onClick = {
                             menuOpen = false

@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.data.ai
 
+import com.muhammadfadhil0.calories.R
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
@@ -83,7 +84,7 @@ suspend fun requestAiJson(context: Context, request: AiRequest): String = withCo
     val settings = AiSettings(context)
     val apiKey = settings.apiKey.trim()
     val provider = settings.provider
-    if (apiKey.isEmpty()) throw AiException("Add your API key in Profile first.")
+    if (apiKey.isEmpty()) throw AiException(context.getString(R.string.aierr_add_key))
     val model = settings.model.trim()
     if (provider == "Claude") {
         val claudeModel = model.ifEmpty { DEFAULT_MODEL }
@@ -92,13 +93,13 @@ suspend fun requestAiJson(context: Context, request: AiRequest): String = withCo
 
     // Built-in providers always use their known endpoint, so an older saved value can't break them.
     val endpoint = if (provider == "Custom") settings.endpoint.trim() else defaultEndpointFor(provider)
-    if (endpoint.isEmpty()) throw AiException("Add an endpoint in Profile first.")
-    if (model.isEmpty()) throw AiException("Enter a $provider model name in Profile first.")
+    if (endpoint.isEmpty()) throw AiException(context.getString(R.string.aierr_add_endpoint))
+    if (model.isEmpty()) throw AiException(context.getString(R.string.aierr_add_model, provider))
     logged(context, provider, model, request) { trace -> callOpenAiCompatible(endpoint, apiKey, model, request, trace) }
 }
 
 /** What was sent and received, filled in by the provider call for the AI activity log. */
-private class AiTrace {
+private class AiTrace(val context: Context) {
     var request = ""
     var response = ""
 }
@@ -112,7 +113,7 @@ private inline fun logged(
     call: (AiTrace) -> String
 ): String {
     val startedAt = System.currentTimeMillis()
-    val trace = AiTrace()
+    val trace = AiTrace(context)
     var error: String? = null
     try {
         return call(trace)
@@ -165,22 +166,22 @@ private fun callClaude(apiKey: String, model: String, request: AiRequest, trace:
         return text
     } catch (e: AnthropicServiceException) {
         trace.response = e.message.orEmpty()
-        throw claudeError(e, model)
+        throw claudeError(e, model, trace.context)
     } catch (e: AnthropicIoException) {
         trace.response = e.message.orEmpty()
-        throw AiException("No connection. Check your internet and try again.")
+        throw AiException(trace.context.getString(R.string.error_no_connection))
     } finally {
         client.close()
     }
 }
 
-private fun claudeError(e: AnthropicServiceException, model: String): AiException = when (e) {
-    is UnauthorizedException -> AiException("Your API key was rejected. Check it in Profile.")
-    is NotFoundException -> AiException("Model \"$model\" wasn't found. Check the model name in Profile.")
-    is BadRequestException -> AiException("The AI service rejected the request. Check the model name in Profile.")
-    is PermissionDeniedException -> AiException("Your API key can't use this model.")
-    is RateLimitException -> AiException("Too many requests right now. Try again in a moment.")
-    else -> AiException("The AI service had a problem (${e.statusCode()}). Try again.")
+private fun claudeError(e: AnthropicServiceException, model: String, context: Context): AiException = when (e) {
+    is UnauthorizedException -> AiException(context.getString(R.string.aierr_key_rejected))
+    is NotFoundException -> AiException(context.getString(R.string.aierr_model_not_found, model))
+    is BadRequestException -> AiException(context.getString(R.string.aierr_bad_request_model))
+    is PermissionDeniedException -> AiException(context.getString(R.string.aierr_permission))
+    is RateLimitException -> AiException(context.getString(R.string.aierr_rate_limit))
+    else -> AiException(context.getString(R.string.aierr_service_problem, e.statusCode()))
 }
 
 /** Gemini, OpenAI, OpenRouter and custom servers all accept the OpenAI chat completions format. */
@@ -209,24 +210,24 @@ private fun callOpenAiCompatible(endpoint: String, apiKey: String, model: String
             .put("json_schema", JSONObject().put("name", request.schemaName).put("strict", true).put("schema", JSONObject(request.schema)))
     )
 
-    var response = postJson(url, apiKey, withSchema)
+    var response = postJson(url, apiKey, withSchema, trace.context)
     // Some models and custom servers don't support structured output; the prompt alone still asks for JSON.
-    if (response.code == 400) response = postJson(url, apiKey, body)
+    if (response.code == 400) response = postJson(url, apiKey, body, trace.context)
     trace.response = "HTTP ${response.code}\n${response.body}"
 
     when {
         response.code in 200..299 -> Unit
         response.code == 401 || response.code == 403 ->
-            throw AiException("Your API key was rejected. Check it in Profile.")
+            throw AiException(trace.context.getString(R.string.aierr_key_rejected))
         response.code == 404 ->
-            throw AiException("Model \"$model\" or the endpoint wasn't found. Check them in Profile.")
-        response.code == 429 -> throw AiException("Too many requests right now. Try again in a moment.")
+            throw AiException(trace.context.getString(R.string.aierr_model_endpoint_not_found, model))
+        response.code == 429 -> throw AiException(trace.context.getString(R.string.aierr_rate_limit))
         response.code == 400 -> {
             // Gemini reports a bad API key as 400, so the server's own message is the most useful hint.
             val detail = errorMessage(response.body)?.let { ": ${it.take(160)}" }.orEmpty()
-            throw AiException("The AI service rejected the request$detail")
+            throw AiException(trace.context.getString(R.string.aierr_bad_request) + detail)
         }
-        else -> throw AiException("The AI service had a problem (${response.code}). Try again.")
+        else -> throw AiException(trace.context.getString(R.string.aierr_service_problem, response.code))
     }
 
     val message = runCatching {
@@ -239,7 +240,7 @@ private fun callOpenAiCompatible(endpoint: String, apiKey: String, model: String
 
 /** Pro/Free: the ai-proxy Edge Function runs the same request with the server's key. */
 private fun callServer(request: AiRequest, trace: AiTrace): String {
-    val token = supabase.auth.currentAccessTokenOrNull() ?: throw AiException("Sign in to use AI.")
+    val token = supabase.auth.currentAccessTokenOrNull() ?: throw AiException(trace.context.getString(R.string.aierr_sign_in))
     val url = BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/ai-proxy"
     trace.request = "POST ai-proxy\n\n${request.logRequest}"
     val body = JSONObject()
@@ -250,17 +251,21 @@ private fun callServer(request: AiRequest, trace: AiTrace): String {
         .put("schema_name", request.schemaName)
         .put("schema", JSONObject(request.schema))
         .put("json_instruction", request.jsonInstruction)
-    val response = postJson(url, token, body)
+    val response = postJson(url, token, body, trace.context)
     trace.response = "HTTP ${response.code}\n${response.body}"
     val json = runCatching { JSONObject(response.body) }.getOrNull()
     val message = json?.optString("error").orEmpty()
     when {
         response.code in 200..299 -> Unit
-        response.code == 429 -> throw AiLimitException(json?.optString("reason").orEmpty(), message.ifEmpty { "Try again later." })
-        response.code == 401 -> throw AiException("Your session expired. Sign in again.")
+        response.code == 429 -> {
+            val reason = json?.optString("reason").orEmpty()
+            throw AiLimitException(reason, limitMessage(trace.context, reason) ?: message.ifEmpty { trace.context.getString(R.string.aierr_try_later) })
+        }
+        response.code == 401 -> throw AiException(trace.context.getString(R.string.aierr_session_expired))
+        json?.optString("reason") == "not_configured" -> throw AiException(trace.context.getString(R.string.aierr_not_configured))
         json?.optString("reason") == "empty" -> throw AiException(request.emptyMessage)
         message.isNotEmpty() -> throw AiException(message)
-        else -> throw AiException("The AI service had a problem (${response.code}). Try again.")
+        else -> throw AiException(trace.context.getString(R.string.aierr_service_problem, response.code))
     }
     val text = json?.optString("text").orEmpty()
     if (text.isBlank()) throw AiException(request.emptyMessage)
@@ -269,11 +274,11 @@ private fun callServer(request: AiRequest, trace: AiTrace): String {
 
 private class HttpResponse(val code: Int, val body: String)
 
-private fun postJson(url: String, apiKey: String, body: JSONObject): HttpResponse {
+private fun postJson(url: String, apiKey: String, body: JSONObject, context: Context): HttpResponse {
     val connection = try {
         URL(url).openConnection() as HttpURLConnection
     } catch (e: Exception) {
-        throw AiException("The endpoint in Profile isn't a valid URL.")
+        throw AiException(context.getString(R.string.aierr_invalid_endpoint))
     }
     try {
         connection.requestMethod = "POST"
@@ -287,7 +292,7 @@ private fun postJson(url: String, apiKey: String, body: JSONObject): HttpRespons
         val stream = if (code in 200..299) connection.inputStream else connection.errorStream
         return HttpResponse(code, stream?.bufferedReader()?.use { it.readText() }.orEmpty())
     } catch (e: IOException) {
-        throw AiException("No connection. Check your internet and try again.")
+        throw AiException(context.getString(R.string.error_no_connection))
     } finally {
         connection.disconnect()
     }
@@ -330,4 +335,12 @@ fun extractJsonObject(text: String): String {
     val start = text.indexOf('{')
     val end = text.lastIndexOf('}')
     return if (start >= 0 && end > start) text.substring(start, end + 1) else text
+}
+
+/** ai-proxy's limit [reason] in the app's language; null for one this version doesn't know (its English text is shown). */
+private fun limitMessage(context: Context, reason: String): String? = when (reason) {
+    "no_credits" -> context.getString(R.string.aierr_no_credits)
+    "pro_limit" -> context.getString(R.string.aierr_pro_limit)
+    "global_limit" -> context.getString(R.string.aierr_global_limit)
+    else -> null
 }

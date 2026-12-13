@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
@@ -85,6 +87,7 @@ private const val QTY_MAX = 20.0
 @Composable
 fun ManualMealSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var description by rememberSaveable { mutableStateOf("") }
     var state by remember { mutableStateOf<ManualState>(ManualState.Name) }
@@ -97,7 +100,7 @@ fun ManualMealSheet(onDismiss: () -> Unit) {
             ManualState.Error(e.message.orEmpty())
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            ManualState.Error("We couldn't estimate this meal.")
+            ManualState.Error(resources.getString(R.string.manual_error_generic))
         }
     }
 
@@ -122,7 +125,7 @@ fun ManualMealSheet(onDismiss: () -> Unit) {
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         saving = false
-                        Toast.makeText(context, "Couldn't save your meal", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.scan_save_failed), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -150,7 +153,7 @@ private fun ManualSheetContent(
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Text(
-            text = if (state is ManualState.Result) "Your meal" else "What did you eat?",
+            text = stringResource(if (state is ManualState.Result) R.string.scan_your_meal else R.string.manual_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -176,15 +179,15 @@ private fun NameStep(description: String, onChange: (String) -> Unit, onEstimate
         value = description,
         onValueChange = { onChange(it.take(200)) },
         modifier = Modifier.fillMaxWidth().focusRequester(focus),
-        label = { Text("Food name") },
-        placeholder = { Text("e.g. Fried rice with 2 eggs") },
+        label = { Text(stringResource(R.string.manual_food_name)) },
+        placeholder = { Text(stringResource(R.string.manual_food_placeholder)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onEstimate() })
     )
     Spacer(modifier = Modifier.height(8.dp))
     Text(
-        text = "Add how much you had, like \"2 eggs\" or \"1 bowl\". You can change portions next.",
+        text = stringResource(R.string.manual_food_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
@@ -194,7 +197,7 @@ private fun NameStep(description: String, onChange: (String) -> Unit, onEstimate
         enabled = description.isNotBlank(),
         modifier = Modifier.fillMaxWidth(),
         shape = CircleShape
-    ) { Text("Estimate calories") }
+    ) { Text(stringResource(R.string.manual_estimate)) }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -207,7 +210,7 @@ private fun EstimatingStep() {
         LoadingIndicator(modifier = Modifier.size(96.dp))
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Estimating calories…",
+            text = stringResource(R.string.manual_estimating),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -234,7 +237,7 @@ private fun ResultStep(
         value = name,
         onValueChange = { name = it.take(60) },
         modifier = Modifier.fillMaxWidth(),
-        label = { Text("Name") },
+        label = { Text(stringResource(R.string.login_name)) },
         singleLine = true,
         isError = name.isBlank(),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -256,19 +259,19 @@ private fun ResultStep(
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(16.dp)
         )
-        Text("Calories are estimates", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.meal_estimates_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
     Spacer(modifier = Modifier.height(16.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Macro("Protein", estimate.proteinG)
-        Macro("Carbs", estimate.carbsG)
-        Macro("Fat", estimate.fatG)
+        Macro(stringResource(R.string.macro_protein), estimate.proteinG)
+        Macro(stringResource(R.string.macro_carbs), estimate.carbsG)
+        Macro(stringResource(R.string.macro_fat), estimate.fatG)
     }
 
     Spacer(modifier = Modifier.height(16.dp))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Spacer(modifier = Modifier.height(12.dp))
-    Text("Breakdown", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    Text(stringResource(R.string.meal_breakdown), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     estimate.items.forEachIndexed { i, item ->
         ItemRow(item) { qty ->
             onChange(estimate.copy(items = estimate.items.toMutableList().also { it[i] = item.copy(quantity = qty) }))
@@ -276,7 +279,7 @@ private fun ResultStep(
     }
 
     Spacer(modifier = Modifier.height(16.dp))
-    Text("Meal", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(stringResource(R.string.meal_type), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(modifier = Modifier.height(8.dp))
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         MEAL_TYPES.forEachIndexed { i, type ->
@@ -287,7 +290,7 @@ private fun ResultStep(
                 // Same as MealEditFields: no checkmark and narrow padding so "Breakfast" fits.
                 icon = {},
                 contentPadding = PaddingValues(horizontal = 4.dp),
-                label = { Text(type, maxLines = 1) }
+                label = { Text(mealTypeLabel(type), maxLines = 1) }
             )
         }
     }
@@ -295,14 +298,14 @@ private fun ResultStep(
     Spacer(modifier = Modifier.height(24.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onBack, enabled = !saving, modifier = Modifier.weight(1f), shape = CircleShape) {
-            Text("Back")
+            Text(stringResource(R.string.common_back))
         }
         Button(
             onClick = { onSave(name.trim(), mealType, estimate) },
             enabled = !saving && name.isNotBlank() && estimate.kcal > 0,
             modifier = Modifier.weight(1f),
             shape = CircleShape
-        ) { Text(if (saving) "Saving…" else "Save") }
+        ) { Text(stringResource(if (saving) R.string.common_saving else R.string.common_save)) }
     }
 }
 
@@ -322,7 +325,7 @@ private fun ItemRow(item: EstimatedItem, onQuantity: (Double) -> Unit) {
             enabled = item.quantity > QTY_STEP,
             modifier = Modifier.size(36.dp)
         ) {
-            Icon(painterResource(R.drawable.ic_remove), contentDescription = "Less ${item.name}", modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_remove), contentDescription = stringResource(R.string.manual_less, item.name), modifier = Modifier.size(18.dp))
         }
         Column(
             modifier = Modifier.widthIn(min = 64.dp).padding(horizontal = 4.dp),
@@ -345,7 +348,7 @@ private fun ItemRow(item: EstimatedItem, onQuantity: (Double) -> Unit) {
             enabled = item.quantity < QTY_MAX,
             modifier = Modifier.size(36.dp)
         ) {
-            Icon(painterResource(R.drawable.ic_add), contentDescription = "More ${item.name}", modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.manual_more, item.name), modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -368,7 +371,7 @@ private fun ErrorStep(message: String, onRetry: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onRetry, shape = CircleShape) { Text("Try again") }
+        Button(onClick = onRetry, shape = CircleShape) { Text(stringResource(R.string.common_try_again)) }
     }
 }
 

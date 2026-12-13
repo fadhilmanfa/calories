@@ -13,7 +13,7 @@ Aplikasi belum ada di Play Store. APK dibagikan langsung, dan update berjalan di
 | Pasang APK prod ke HP | `adb install -r app/build/outputs/apk/release/app-release.apk` | Release | Tidak | Tidak | Terpasang di HP yang tersambung |
 | Rilis ke semua pengguna | `./scripts/release.sh "Catatan rilis"` | Release | Ya | Ya | Versi naik, APK di-upload, baris baru di `app_releases` (lihat [Merilis versi baru](#merilis-versi-baru)) |
 
-- `assembleRelease` tidak menaikkan versi dan tidak mengirim apa pun ke Supabase. Butuh `keystore.properties` (lihat [Keystore](#keystore-kunci-tanda-tangan-release)); tanpa itu hasilnya `app-release-unsigned.apk` yang tidak bisa dipasang.
+- `assembleRelease` tidak menaikkan versi dan tidak mengirim apa pun ke Supabase. Butuh `keystore.properties` (lihat [Keystore](#keystore-kunci-tanda-tangan-release)); tanpa itu hasilnya APK tanpa tanda tangan yang tidak bisa dipasang.
 - Lewat Android Studio: panel **Build Variants** → ubah `app` ke `release` → Run.
 - Build release hanya membawa library untuk HP (`arm64-v8a`, `armeabi-v7a`). Library x86 untuk emulator dibuang supaya APK di bawah batas 50 MB Supabase. Build debug tetap membawa semuanya.
 
@@ -50,7 +50,7 @@ storePassword=<password keystore>
 keyPassword=<password kunci, biasanya sama>
 ```
 
-Tanpa file ini build release tetap jalan, tapi hasilnya `app-release-unsigned.apk` yang tidak bisa dipasang.
+Tanpa file ini build release tetap jalan, tapi hasilnya APK tanpa tanda tangan yang tidak bisa dipasang.
 
 ## Update di dalam aplikasi
 

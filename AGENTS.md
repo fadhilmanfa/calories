@@ -36,5 +36,8 @@ Semua kode UI ada di `app/src/main/java/com/muhammadfadhil0/calories/`:
 
 ## Bahasa
 
-- Teks yang tampil ke pengguna: bahasa Inggris (mengikuti yang sudah ada).
+- Teks yang tampil ke pengguna: Inggris dan Indonesia. Jangan hardcode di composable: tulis di `res/values/strings_<area>.xml` (Inggris) dan key yang sama di `res/values-in/strings_<area>.xml` (Indonesia), lalu pakai `stringResource` / `pluralStringResource`. Satuan (`kcal`, `g`, `kg`) dan nama brand tidak diterjemahkan.
+- Nilai yang disimpan/disinkron (theme, activity, sex, meal type, pace, nama fitur AI) tetap Inggris; teks tampilnya lewat `ui/components/ValueLabels.kt`. `ChoiceSheet` punya parameter `label` untuk itu.
+- Bahasa dipilih di Profile → Display & preferences dan di Login (`LanguageSheet`), lewat `data/tampilan/AppLanguage.kt`. Disimpan lokal per HP (Android 13+ di per-app language sistem), tidak dikirim ke Supabase.
+- Prompt AI punya versi EN dan ID (`SYSTEM_PROMPT_EN` / `SYSTEM_PROMPT_ID`), dipilih dengan `isIndonesian(context)`. Key JSON dan nilai enum di prompt tetap Inggris karena dibaca parser.
 - Komentar kode: singkat, hanya untuk menjelaskan alasan.

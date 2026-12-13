@@ -1,5 +1,8 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +45,7 @@ fun WeekStatCards(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         StatCard(
-            title = "Protein",
+            title = stringResource(R.string.macro_protein),
             value = "$protein",
             unit = "g",
             modifier = Modifier.weight(1f)
@@ -55,16 +58,16 @@ fun WeekStatCards(
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Goal $proteinGoal g",
+                text = stringResource(R.string.analysis_goal_g, proteinGoal),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         StatCard(
-            title = "On target",
+            title = stringResource(R.string.analysis_on_target),
             value = "${onTarget.count { it }}",
-            unit = "/ ${days.size} days",
+            unit = stringResource(R.string.analysis_of_days, days.size),
             modifier = Modifier.weight(1f)
         ) {
             Row(
@@ -85,7 +88,7 @@ fun WeekStatCards(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "$streak-day streak",
+                text = pluralStringResource(R.plurals.week_streak, streak, streak),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary
             )

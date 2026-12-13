@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +40,7 @@ data class Meal(val type: String, val items: List<Food>)
 fun MealList(meals: List<Meal>, modifier: Modifier = Modifier, onFoodClick: (Food) -> Unit = {}) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = "Today's meals",
+            text = stringResource(R.string.meal_todays_meals),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
@@ -53,7 +54,7 @@ fun MealList(meals: List<Meal>, modifier: Modifier = Modifier, onFoodClick: (Foo
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
-                            text = meal.type,
+                            text = mealTypeLabel(meal.type),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -65,7 +66,7 @@ fun MealList(meals: List<Meal>, modifier: Modifier = Modifier, onFoodClick: (Foo
                     }
                     if (meal.items.isEmpty()) {
                         Text(
-                            text = "No food logged",
+                            text = stringResource(R.string.meal_no_food_logged),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

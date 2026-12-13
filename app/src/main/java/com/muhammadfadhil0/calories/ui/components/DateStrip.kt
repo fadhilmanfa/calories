@@ -107,7 +107,7 @@ fun DateStrip(
             }.timeInMillis
         }
     }
-    val weekday = remember { SimpleDateFormat("EEE", Locale.ENGLISH) }
+    val weekday = remember { SimpleDateFormat("EEE", Locale.getDefault()) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val view = LocalView.current

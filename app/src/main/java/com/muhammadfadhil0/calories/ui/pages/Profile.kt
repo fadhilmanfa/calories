@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import com.muhammadfadhil0.calories.ui.components.displayName
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -108,22 +110,22 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
                 )
             }
         }
-        Text(text = name, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        Text(text = displayName(name), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
 
         SettingsGroup(
             listOf(
-                SettingsEntry(R.drawable.ic_person_filled, "Account", "Name and profile", SettingsTone.PRIMARY) { onOpen(ProfileSection.AKUN) },
-                SettingsEntry(R.drawable.ic_schedule, "Body & goal", "Height, weight, and daily calorie goal", SettingsTone.SECONDARY) { onOpen(ProfileSection.TUBUH) },
-                SettingsEntry(R.drawable.ic_notifications_filled, "Notifications", "Weekly weigh-in reminder", SettingsTone.TERTIARY) { onOpen(ProfileSection.NOTIFIKASI) }
+                SettingsEntry(R.drawable.ic_person_filled, stringResource(R.string.akun_title), stringResource(R.string.profile_account_sub), SettingsTone.PRIMARY) { onOpen(ProfileSection.AKUN) },
+                SettingsEntry(R.drawable.ic_schedule, stringResource(R.string.body_title), stringResource(R.string.profile_body_sub), SettingsTone.SECONDARY) { onOpen(ProfileSection.TUBUH) },
+                SettingsEntry(R.drawable.ic_notifications_filled, stringResource(R.string.notif_title), stringResource(R.string.profile_notif_sub), SettingsTone.TERTIARY) { onOpen(ProfileSection.NOTIFIKASI) }
             )
         )
         SettingsGroup(
-            listOf(SettingsEntry(R.drawable.ic_spark, "AI & scan", "API key, provider, and model", SettingsTone.TERTIARY) { onOpen(ProfileSection.AI) })
+            listOf(SettingsEntry(R.drawable.ic_spark, stringResource(R.string.ai_title), stringResource(R.string.profile_ai_sub), SettingsTone.TERTIARY) { onOpen(ProfileSection.AI) })
         )
         SettingsGroup(
             listOf(
-                SettingsEntry(R.drawable.ic_palette, "Display & preferences", "Theme and units", SettingsTone.SECONDARY) { onOpen(ProfileSection.TAMPILAN) },
-                SettingsEntry(R.drawable.ic_info, "About", "App version and updates", SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
+                SettingsEntry(R.drawable.ic_palette, stringResource(R.string.display_title), stringResource(R.string.profile_display_sub), SettingsTone.SECONDARY) { onOpen(ProfileSection.TAMPILAN) },
+                SettingsEntry(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.profile_about_sub), SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
             )
         )
     }

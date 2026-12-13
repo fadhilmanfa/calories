@@ -2,6 +2,7 @@ package com.muhammadfadhil0.calories
 
 import com.muhammadfadhil0.calories.data.AnalysisRange
 import com.muhammadfadhil0.calories.data.FoodEntry
+import com.muhammadfadhil0.calories.data.Tip
 import com.muhammadfadhil0.calories.data.addDays
 import com.muhammadfadhil0.calories.data.periodBounds
 import com.muhammadfadhil0.calories.data.recommendationsForPeriod
@@ -90,7 +91,7 @@ class PeriodSummaryTest {
         assertEquals(0, s.avgKcal)
         assertNull(s.highest)
         assertEquals(
-            listOf("Nothing logged in this period. Scan a meal to get insights."),
+            listOf(Tip(R.string.tip_period_empty)),
             recommendationsForPeriod(s, 2000, 95)
         )
     }
@@ -107,6 +108,6 @@ class PeriodSummaryTest {
     fun fewLoggedDaysAsksForMoreLogging() {
         val (start, end) = periodBounds(AnalysisRange.Week, monday)
         val s = summarize(listOf(entry(monday, 1800)), start, end, today = end, goal = 2000)
-        assertTrue(recommendationsForPeriod(s, 2000, 30).first().startsWith("You logged 1 of 7 days"))
+        assertEquals(Tip(R.string.tip_period_few_days, listOf(1, 7)), recommendationsForPeriod(s, 2000, 30).first())
     }
 }

@@ -1,8 +1,10 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,7 +35,10 @@ fun PasswordField(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     imeAction: ImeAction = ImeAction.Done,
-    supportingText: (@Composable () -> Unit)? = null
+    supportingText: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    keyboardActions: KeyboardActions = KeyboardActions.Default
 ) {
     var visible by rememberSaveable { mutableStateOf(false) }
     OutlinedTextField(
@@ -44,12 +49,15 @@ fun PasswordField(
         singleLine = true,
         enabled = enabled,
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        isError = isError,
+        leadingIcon = leadingIcon,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = imeAction),
+        keyboardActions = keyboardActions,
         trailingIcon = {
             IconButton(onClick = { visible = !visible }) {
                 Icon(
                     painter = painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                    contentDescription = if (visible) "Hide password" else "Show password",
+                    contentDescription = stringResource(if (visible) R.string.password_hide else R.string.password_show),
                     modifier = Modifier.size(24.dp)
                 )
             }

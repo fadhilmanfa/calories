@@ -14,6 +14,8 @@ import com.muhammadfadhil0.calories.data.AppDatabase
 import com.muhammadfadhil0.calories.data.FoodEntry
 import com.muhammadfadhil0.calories.data.addDays
 import com.muhammadfadhil0.calories.data.startOfDay
+import com.muhammadfadhil0.calories.data.tampilan.isIndonesian
+import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.data.tubuh.Goals
 import com.muhammadfadhil0.calories.data.tubuh.TubuhRepository
 import kotlinx.coroutines.flow.flowOf
@@ -66,7 +68,7 @@ fun aiTargetLabel(context: Context): String {
 
 private const val FEATURE = "Analysis insights"
 
-private const val SYSTEM_PROMPT = """You are a friendly nutrition coach inside a calorie-tracking app. You get one user's food log for a single day, week or month, together with their goals.
+private const val SYSTEM_PROMPT_EN = """You are a friendly nutrition coach inside a calorie-tracking app. You get one user's food log for a single day, week or month, together with their goals.
 Base everything only on the log provided; never invent meals.
 Every day in the log is labelled with its weekday. Refer to days by weekday and date (for example "Saturday, 12 Dec"). When the log covers more than one day, look for patterns across weekdays, such as weekends versus weekdays, or meals that are often skipped.
 A day marked "nothing logged" means the user did not record food that day, not that they fasted. Mention gaps only when they make the picture unreliable.
@@ -76,29 +78,108 @@ summary: 1 to 3 sentences on how the period went against the goals.
 highlights: 2 to 4 notable observations, each with a short title and one or two sentences of detail.
 suggestions: 3 to 5 concrete, practical actions for the coming days, one sentence each."""
 
-private const val JSON_INSTRUCTION = """Reply with only a JSON object with these keys: summary (string), highlights (array of objects with title and detail (strings)), and suggestions (array of strings)."""
+private const val SYSTEM_PROMPT_ID = """Kamu adalah pelatih gizi yang ramah di dalam aplikasi pencatat kalori. Kamu menerima catatan makanan satu pengguna untuk satu hari, minggu, atau bulan, beserta target-targetnya.
+Dasarkan semuanya hanya pada catatan yang diberikan; jangan pernah mengarang makanan.
+Setiap hari dalam catatan diberi label nama harinya. Sebut hari dengan nama hari dan tanggal (misalnya "Sabtu, 12 Des"). Kalau catatan mencakup lebih dari satu hari, cari pola antarhari, seperti akhir pekan dibandingkan hari kerja, atau waktu makan yang sering terlewat.
+Hari yang ditandai "tidak ada catatan" berarti pengguna tidak mencatat makanan hari itu, bukan berarti berpuasa. Sebut kekosongan hanya kalau membuat gambarannya tidak bisa diandalkan.
+Kalori dan makro adalah perkiraan AI dari foto, jadi anggap sebagai angka perkiraan.
+Tulis dalam bahasa Indonesia yang sederhana, santai tetapi sopan, menyapa pengguna dengan "kamu", singkat dan spesifik. Jangan mendiagnosis; sarankan menemui tenaga profesional hanya untuk masalah kesehatan yang jelas.
+summary: 1 sampai 3 kalimat tentang bagaimana periode ini dibandingkan dengan target.
+highlights: 2 sampai 4 pengamatan penting, masing-masing dengan judul singkat dan satu atau dua kalimat detail.
+suggestions: 3 sampai 5 tindakan konkret dan praktis untuk hari-hari ke depan, masing-masing satu kalimat."""
 
-// English names on purpose: the prompt is English whatever the device language.
-private fun format(pattern: String, millis: Long) = SimpleDateFormat(pattern, Locale.ENGLISH).format(Date(millis))
+private const val JSON_INSTRUCTION_EN = """Reply with only a JSON object with these keys: summary (string), highlights (array of objects with title and detail (strings)), and suggestions (array of strings)."""
 
-private fun periodWord(range: AnalysisRange) = range.name.lowercase()
+// Keys stay English: the parser and the schema read them.
+private const val JSON_INSTRUCTION_ID = """Balas hanya dengan objek JSON dengan kunci berikut: summary (string), highlights (array objek dengan title dan detail (string)), dan suggestions (array string)."""
+
+/** Every fixed word of the food log the AI reads, in one language. */
+private class LogWords(
+    val locale: Locale,
+    val periodDay: String,
+    val periodWeek: String,
+    val periodMonth: String,
+    val to: String,
+    val today: String,
+    val kcalGoal: String,
+    val proteinGoal: String,
+    val body: String,
+    val nothingLogged: String,
+    val total: String,
+    val macros: String,
+    val shortMacros: String,
+    val futureLeftOut: String,
+    val words: Map<String, String>
+)
+
+private val ENGLISH_LOG = LogWords(
+    // Fixed locale, not the device's: the English prompt must not get another language's month names.
+    locale = Locale.ENGLISH,
+    periodDay = "Period: one day, %s",
+    periodWeek = "Period: one week, %s",
+    periodMonth = "Period: one month, %s",
+    to = "to",
+    today = "Today is %s.",
+    kcalGoal = "Daily calorie goal: %d kcal",
+    proteinGoal = "Daily protein goal: %d g",
+    body = "Weight: %s kg, target weight: %s kg, activity level: %s",
+    nothingLogged = "nothing logged",
+    total = "%d kcal total",
+    macros = "(protein %d g, carbs %d g, fat %d g)",
+    shortMacros = "(P %d g, C %d g, F %d g)",
+    futureLeftOut = "(Days after today are not included yet.)",
+    words = emptyMap()
+)
+
+private val INDONESIAN_LOG = LogWords(
+    locale = Locale.forLanguageTag("id"),
+    periodDay = "Periode: satu hari, %s",
+    periodWeek = "Periode: satu minggu, %s",
+    periodMonth = "Periode: satu bulan, %s",
+    to = "sampai",
+    today = "Hari ini adalah %s.",
+    kcalGoal = "Target kalori harian: %d kcal",
+    proteinGoal = "Target protein harian: %d g",
+    body = "Berat: %s kg, berat target: %s kg, tingkat aktivitas: %s",
+    nothingLogged = "tidak ada catatan",
+    total = "total %d kcal",
+    macros = "(protein %d g, karbohidrat %d g, lemak %d g)",
+    shortMacros = "(P %d g, K %d g, L %d g)",
+    futureLeftOut = "(Hari setelah hari ini belum disertakan.)",
+    // Stored values (meal types, activity) are English.
+    words = mapOf(
+        "Breakfast" to "Sarapan", "Lunch" to "Makan siang", "Dinner" to "Makan malam", "Snack" to "Camilan",
+        "Low" to "Rendah", "Moderate" to "Sedang", "High" to "Tinggi"
+    )
+)
+
+private fun periodWord(range: AnalysisRange, indonesian: Boolean) = if (indonesian) {
+    when (range) {
+        AnalysisRange.Day -> "hari"
+        AnalysisRange.Week -> "minggu"
+        AnalysisRange.Month -> "bulan"
+    }
+} else range.name.lowercase()
 
 /**
- * The food log as the AI reads it. Pure, so it can be unit tested.
+ * The food log as the AI reads it, in English or Indonesian. Pure, so it can be unit tested.
  * Days after today are left out (they haven't happened); a past day without entries says "nothing logged".
  */
-fun insightPrompt(input: InsightInput): String = buildString {
+fun insightPrompt(input: InsightInput, indonesian: Boolean = false): String = buildString {
     val (range, start, end, today, entries, goals, body) = input
+    val w = if (indonesian) INDONESIAN_LOG else ENGLISH_LOG
+    fun format(pattern: String, millis: Long) = SimpleDateFormat(pattern, w.locale).format(Date(millis))
+    fun word(value: String) = w.words[value] ?: value
     val last = addDays(end, -1)
     when (range) {
-        AnalysisRange.Day -> appendLine("Period: one day, ${format("EEEE, d MMM yyyy", start)}")
-        AnalysisRange.Week -> appendLine("Period: one week, ${format("EEEE, d MMM yyyy", start)} to ${format("EEEE, d MMM yyyy", last)}")
-        AnalysisRange.Month -> appendLine("Period: one month, ${format("MMMM yyyy", start)}")
+        AnalysisRange.Day -> appendLine(w.periodDay.format(format("EEEE, d MMM yyyy", start)))
+        AnalysisRange.Week -> appendLine(w.periodWeek.format("${format("EEEE, d MMM yyyy", start)} ${w.to} ${format("EEEE, d MMM yyyy", last)}"))
+        AnalysisRange.Month -> appendLine(w.periodMonth.format(format("MMMM yyyy", start)))
     }
-    appendLine("Today is ${format("EEEE, d MMM yyyy", today)}.")
-    appendLine("Daily calorie goal: ${goals.kcal} kcal")
-    appendLine("Daily protein goal: ${goals.proteinG} g")
-    appendLine("Weight: ${body.weightKg} kg, target weight: ${body.targetWeightKg} kg, activity level: ${body.activity}")
+    appendLine(w.today.format(format("EEEE, d MMM yyyy", today)))
+    appendLine(w.kcalGoal.format(goals.kcal))
+    appendLine(w.proteinGoal.format(goals.proteinG))
+    appendLine(w.body.format(body.weightKg, body.targetWeightKg, word(body.activity)))
     appendLine()
 
     val byDay = entries.sortedBy { it.eatenAt }.groupBy { startOfDay(it.eatenAt) }
@@ -107,27 +188,29 @@ fun insightPrompt(input: InsightInput): String = buildString {
         val dayEntries = byDay[day].orEmpty()
         val label = format("EEEE, d MMM yyyy", day)
         if (dayEntries.isEmpty()) {
-            appendLine("$label: nothing logged")
+            appendLine("$label: ${w.nothingLogged}")
         } else {
-            appendLine(
-                "$label: ${dayEntries.sumOf { it.kcal }} kcal total " +
-                    "(protein ${dayEntries.sumOf { it.proteinG }} g, carbs ${dayEntries.sumOf { it.carbsG }} g, fat ${dayEntries.sumOf { it.fatG }} g)"
-            )
+            val total = w.total.format(dayEntries.sumOf { it.kcal })
+            val macros = w.macros.format(dayEntries.sumOf { it.proteinG }, dayEntries.sumOf { it.carbsG }, dayEntries.sumOf { it.fatG })
+            appendLine("$label: $total $macros")
             dayEntries.forEach {
-                appendLine("- ${format("HH:mm", it.eatenAt)} ${it.mealType}: ${it.name}, ${it.kcal} kcal (P ${it.proteinG} g, C ${it.carbsG} g, F ${it.fatG} g)")
+                val short = w.shortMacros.format(it.proteinG, it.carbsG, it.fatG)
+                appendLine("- ${format("HH:mm", it.eatenAt)} ${word(it.mealType)}: ${it.name}, ${it.kcal} kcal $short")
             }
         }
         day = addDays(day, 1)
     }
-    if (end > addDays(today, 1)) appendLine("(Days after today are not included yet.)")
+    if (end > addDays(today, 1)) appendLine(w.futureLeftOut)
 }.trimEnd()
 
 /**
  * Changes when the meals, goals or body settings change, but not when a new empty day passes,
  * so a saved insight is only marked out of date when the user's data really changed.
  */
-fun insightDataHash(input: InsightInput): String {
+fun insightDataHash(input: InsightInput, indonesian: Boolean = false): String {
     val data = buildString {
+        // An answer in the other language counts as out of date too. English adds nothing, so older saved hashes still match.
+        if (indonesian) append("lang=id|")
         append("${input.goals}|${input.body}|")
         input.entries.sortedBy { it.id }.forEach {
             append("${it.id},${it.eatenAt},${it.mealType},${it.name},${it.kcal},${it.proteinG},${it.carbsG},${it.fatG};")
@@ -147,11 +230,12 @@ private fun insightSchema(): Map<String, Any> {
     )
 }
 
+// Default for unit tests and saved answers; a new answer gets the text in the app's language.
 private const val UNREADABLE = "The AI's answer couldn't be read. Try again."
 
 /** Reads the AI's JSON answer; tolerant of code fences and missing lists. */
-fun parseInsight(text: String): AiInsight {
-    val json = runCatching { JSONObject(extractJsonObject(text)) }.getOrElse { throw AiException(UNREADABLE) }
+fun parseInsight(text: String, unreadable: String = UNREADABLE): AiInsight {
+    val json = runCatching { JSONObject(extractJsonObject(text)) }.getOrElse { throw AiException(unreadable) }
     val highlights = json.optJSONArray("highlights") ?: JSONArray()
     val suggestions = json.optJSONArray("suggestions") ?: JSONArray()
     val insight = AiInsight(
@@ -161,7 +245,7 @@ fun parseInsight(text: String): AiInsight {
         }.filter { it.first.isNotEmpty() || it.second.isNotEmpty() },
         suggestions = (0 until suggestions.length()).map { suggestions.optString(it).trim() }.filter { it.isNotEmpty() }
     )
-    if (insight.summary.isEmpty() && insight.highlights.isEmpty() && insight.suggestions.isEmpty()) throw AiException(UNREADABLE)
+    if (insight.summary.isEmpty() && insight.highlights.isEmpty() && insight.suggestions.isEmpty()) throw AiException(unreadable)
     return insight
 }
 
@@ -196,24 +280,28 @@ fun savedInsight(key: String): SavedInsight? {
 
 /** Asks the AI about [input]'s period, saves the answer for that period, and returns it. Logged as "Analysis insights". */
 suspend fun generateInsight(context: Context, input: InsightInput): SavedInsight {
-    val prompt = insightPrompt(input)
-    val userText = "Here is my food log. Give me recommendations for this ${periodWord(input.range)}.\n\n$prompt"
+    val indonesian = isIndonesian(context)
+    val prompt = insightPrompt(input, indonesian)
+    val period = periodWord(input.range, indonesian)
+    val userText = if (indonesian) "Ini catatan makananku. Beri aku rekomendasi untuk $period ini.\n\n$prompt"
+    else "Here is my food log. Give me recommendations for this $period.\n\n$prompt"
+    val system = if (indonesian) SYSTEM_PROMPT_ID else SYSTEM_PROMPT_EN
     val text = requestAiJson(
         context,
         AiRequest(
             feature = FEATURE,
-            system = SYSTEM_PROMPT,
+            system = system,
             userText = userText,
             schemaName = "analysis_insights",
             schema = insightSchema(),
-            jsonInstruction = JSON_INSTRUCTION,
+            jsonInstruction = if (indonesian) JSON_INSTRUCTION_ID else JSON_INSTRUCTION_EN,
             // Reasoning across days, not a quick perception task; still fast enough to wait for on a sheet.
             effort = BetaOutputConfig.Effort.MEDIUM,
-            logRequest = "System:\n$SYSTEM_PROMPT\n\nUser:\n$userText",
-            emptyMessage = "The AI didn't return recommendations. Try again."
+            logRequest = "System:\n$system\n\nUser:\n$userText",
+            emptyMessage = context.getString(R.string.insight_empty)
         )
     )
-    val saved = SavedInsight(parseInsight(text), System.currentTimeMillis(), insightDataHash(input))
+    val saved = SavedInsight(parseInsight(text, context.getString(R.string.insight_unreadable)), System.currentTimeMillis(), insightDataHash(input, indonesian))
     AppDatabase.get(context).aiInsightDao().upsert(
         AiInsightEntry(periodKey(input.range, input.start), saved.createdAt, saved.dataHash, saved.insight.toJson())
     )

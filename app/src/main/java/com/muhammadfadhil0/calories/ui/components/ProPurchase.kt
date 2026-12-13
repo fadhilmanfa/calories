@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -56,7 +57,7 @@ class ProPurchaseState internal constructor(
         if (!awaitingReturn) return
         awaitingReturn = false
         busy = true
-        message = "Checking your payment…"
+        message = context.getString(R.string.pro_checking_payment)
         scope.launch {
             val pro = ProCheckout.awaitPro(repo)
             busy = false
@@ -64,9 +65,9 @@ class ProPurchaseState internal constructor(
             if (pro != null) repo.plan = AiPlan.PRO
             message = if (pro?.proUntil != null) {
                 val until = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(pro.proUntil))
-                "Payment received. Pro is active until $until."
+                context.getString(R.string.pro_payment_received, until)
             } else {
-                "Payment not confirmed yet. If you paid, Pro turns on within a few minutes."
+                context.getString(R.string.pro_payment_pending)
             }
         }
     }

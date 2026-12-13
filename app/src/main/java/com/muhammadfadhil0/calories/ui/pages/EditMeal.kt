@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -108,12 +110,12 @@ private fun EditMealHeader(onBack: () -> Unit) {
         IconButton(onClick = onBack) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = "Back",
+                contentDescription = stringResource(R.string.common_back),
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
         Text(
-            text = "Edit meal",
+            text = stringResource(R.string.meal_edit_title),
             modifier = Modifier.padding(start = 10.dp),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
@@ -124,6 +126,7 @@ private fun EditMealHeader(onBack: () -> Unit) {
 @Composable
 private fun EditMealForm(entry: FoodEntry, onSave: (FoodEntry, newPhoto: Bitmap?) -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val inPreview = LocalInspectionMode.current
     var saving by remember { mutableStateOf(false) }
 
@@ -141,7 +144,7 @@ private fun EditMealForm(entry: FoodEntry, onSave: (FoodEntry, newPhoto: Bitmap?
         val uri = pickedUri ?: return@produceState
         value = decodeMealPhoto(context, uri)
         if (value == null) {
-            Toast.makeText(context, "Couldn't open this photo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, resources.getString(R.string.meal_photo_open_failed), Toast.LENGTH_SHORT).show()
             pickedUri = null
         }
     }
@@ -195,7 +198,7 @@ private fun EditMealForm(entry: FoodEntry, onSave: (FoodEntry, newPhoto: Bitmap?
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
         ) {
-            Text(if (saving) "Saving…" else "Save")
+            Text(stringResource(if (saving) R.string.common_saving else R.string.common_save))
         }
     }
 }

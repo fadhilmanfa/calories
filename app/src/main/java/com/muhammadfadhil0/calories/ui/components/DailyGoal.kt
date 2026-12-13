@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -43,11 +44,11 @@ fun DailyGoalRows(
     if (showInfo) CalorieFormulaSheet(breakdown, proteinWeightKg, onDismiss = { showInfo = false })
 
     val value = when {
-        auto && breakdown != null -> "${kcal(breakdown.goal)} kcal (auto)"
-        auto -> "$manualValue kcal (auto)"
+        auto && breakdown != null -> stringResource(R.string.daily_goal_auto, kcal(breakdown.goal))
+        auto -> stringResource(R.string.daily_goal_auto, manualValue)
         else -> "$manualValue kcal"
     }
-    InfoRow("Daily goal", onClick = onEdit) {
+    InfoRow(stringResource(R.string.body_daily_goal), onClick = onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (auto) InfoButton { showInfo = true }
             EditableValue(value)
@@ -56,14 +57,14 @@ fun DailyGoalRows(
     if (auto) {
         // Only shown while the goal can't be calculated yet; the working itself lives behind the info button.
         if (breakdown == null) Text(
-            text = "Fill in your sex, age, height, weight and target weight to calculate it.",
+            text = stringResource(R.string.daily_goal_fill_in),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     } else {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         // Hands the goal back to the formula; it then follows body data and pace again.
-        InfoRow("Use automatic daily goal", onClick = onUseAuto) {}
+        InfoRow(stringResource(R.string.daily_goal_use_auto), onClick = onUseAuto) {}
     }
 }
 
@@ -73,7 +74,7 @@ fun InfoButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
             painter = painterResource(R.drawable.ic_info),
-            contentDescription = "How this is calculated",
+            contentDescription = stringResource(R.string.daily_goal_how),
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(20.dp)
         )

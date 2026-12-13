@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.background
@@ -58,6 +59,9 @@ fun CalorieBarChart(
     val barColor = MaterialTheme.colorScheme.primary
     val barArea = ChartHeight - IconAreaHeight // the rest is reserved for the icon and value label above the tallest bar
 
+    val nothingLogged = stringResource(R.string.chart_nothing_logged)
+    val overGoalText = stringResource(R.string.chart_over_goal)
+    val withinGoal = stringResource(R.string.chart_within_goal)
     Column(modifier = modifier.fillMaxWidth()) {
         if (days.all { it.kcal == 0 }) {
             Column(
@@ -73,7 +77,7 @@ fun CalorieBarChart(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Log at least 1 meal to see your chart",
+                    text = stringResource(R.string.chart_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -91,9 +95,9 @@ fun CalorieBarChart(
                         .fillMaxHeight()
                         .semantics {
                             contentDescription = "${day.label}, ${day.kcal} kcal, " + when {
-                                day.kcal == 0 -> "nothing logged"
-                                overGoal -> "over goal"
-                                else -> "within goal"
+                                day.kcal == 0 -> nothingLogged
+                                overGoal -> overGoalText
+                                else -> withinGoal
                             }
                         }
                         .clickable(

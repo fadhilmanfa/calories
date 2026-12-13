@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -54,6 +55,7 @@ import com.muhammadfadhil0.calories.data.notifikasi.WeighInReminder
 import com.muhammadfadhil0.calories.data.tubuh.seedDummyWeights
 import com.muhammadfadhil0.calories.data.tubuh.rememberWeighInDue
 import com.muhammadfadhil0.calories.data.tampilan.applyAppNightMode
+import com.muhammadfadhil0.calories.data.tampilan.localizedContext
 import com.muhammadfadhil0.calories.data.tampilan.rememberThemeSetting
 import com.muhammadfadhil0.calories.data.tubuh.rememberOnboarded
 import com.muhammadfadhil0.calories.data.update.UpdateChecker
@@ -83,6 +85,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    // Below Android 13 the chosen language is applied here; newer versions do it themselves.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(localizedContext(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Password-reset and confirmation links come back through the app's own scheme (PKCE).

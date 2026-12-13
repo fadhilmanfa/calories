@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -69,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -123,6 +125,7 @@ private const val FOOD_FRAMES_NEEDED = 5 // consecutive hits, so a passing glimp
 @Composable
 fun ScanBottomSheet(onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var hasPermission by remember {
         mutableStateOf(
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
@@ -152,7 +155,7 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
                 ScanState.Error(e.message.orEmpty())
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                ScanState.Error("We couldn't analyze this meal.")
+                ScanState.Error(resources.getString(R.string.scan_error_generic))
             }
         }
     }
@@ -178,7 +181,7 @@ fun ScanBottomSheet(onDismiss: () -> Unit) {
                     } catch (e: Exception) {
                         if (e is CancellationException) throw e
                         saving = false
-                        Toast.makeText(context, "Couldn't save your meal", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.scan_save_failed), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -229,7 +232,7 @@ private fun ScanSheetContent(
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Text(
-            text = if (state is ScanState.Result) "Your meal" else "Scan your meal",
+            text = stringResource(if (state is ScanState.Result) R.string.scan_your_meal else R.string.scan_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -282,14 +285,14 @@ private fun CameraStep(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Camera access is needed to scan your meal",
+                    text = stringResource(R.string.scan_camera_needed),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.padding(horizontal = 24.dp)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                Button(onClick = onRequestPermission) { Text("Allow camera") }
+                Button(onClick = onRequestPermission) { Text(stringResource(R.string.scan_allow_camera)) }
             }
         }
     }
@@ -303,8 +306,7 @@ private fun CameraStep(
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = if (autoCapture) "Point the camera at your meal. It will be captured automatically."
-            else "Point the camera at your meal and tap the shutter.",
+            text = stringResource(if (autoCapture) R.string.scan_hint_auto else R.string.scan_hint_manual),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -329,7 +331,7 @@ private fun AnalyzingStep(photo: Bitmap) {
     }
     Spacer(modifier = Modifier.height(12.dp))
     Text(
-        text = "Analyzing your meal…",
+        text = stringResource(R.string.scan_analyzing),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
@@ -372,7 +374,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
     } else {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = draft.mealType,
+                text = mealTypeLabel(draft.mealType),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f)
@@ -384,7 +386,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Edit")
+                Text(stringResource(R.string.common_edit))
             }
         }
         Text(draft.name, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -409,7 +411,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "Calories are estimates",
+                    text = stringResource(R.string.meal_estimates_warning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -417,9 +419,9 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Macro("Protein", draft.proteinG)
-            Macro("Carbs", draft.carbsG)
-            Macro("Fat", draft.fatG)
+            Macro(stringResource(R.string.macro_protein), draft.proteinG)
+            Macro(stringResource(R.string.macro_carbs), draft.carbsG)
+            Macro(stringResource(R.string.macro_fat), draft.fatG)
         }
     }
     // The edit form has its own breakdown fields.
@@ -427,7 +429,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
         Spacer(modifier = Modifier.height(16.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Breakdown", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.meal_breakdown), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     }
     if (!editing) draft.ingredients.forEach { item ->
         Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -447,7 +449,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
     Spacer(modifier = Modifier.height(16.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedButton(onClick = onRetake, enabled = !saving, modifier = Modifier.weight(1f), shape = CircleShape) {
-            Text("Retake")
+            Text(stringResource(R.string.scan_retake))
         }
         Button(
             onClick = {
@@ -465,7 +467,7 @@ private fun ResultStep(result: ScanState.Result, saving: Boolean, onRetake: () -
             modifier = Modifier.weight(1f),
             shape = CircleShape
         ) {
-            Text(if (saving) "Saving…" else "Save")
+            Text(stringResource(if (saving) R.string.common_saving else R.string.common_save))
         }
     }
 }
@@ -486,7 +488,7 @@ private fun RejectedStep(rejected: ScanState.Rejected, onRetake: () -> Unit) {
         Box {
             Image(
                 bitmap = rejected.photo.asImageBitmap(),
-                contentDescription = "Photo that couldn't be analyzed",
+                contentDescription = stringResource(R.string.scan_rejected_photo),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
@@ -508,7 +510,7 @@ private fun RejectedStep(rejected: ScanState.Rejected, onRetake: () -> Unit) {
     }
     Spacer(modifier = Modifier.height(16.dp))
     Text(
-        text = if (unclear) "Photo isn't clear" else "No food found",
+        text = stringResource(if (unclear) R.string.scan_unclear_title else R.string.scan_not_food_title),
         style = MaterialTheme.typography.headlineSmall,
         color = MaterialTheme.colorScheme.onSurface,
         textAlign = TextAlign.Center,
@@ -518,8 +520,7 @@ private fun RejectedStep(rejected: ScanState.Rejected, onRetake: () -> Unit) {
     Text(
         // The AI's own tip is specific to this photo; the template covers models that leave it empty.
         text = rejected.tip.ifEmpty {
-            if (unclear) "We couldn't tell what's on the plate. Please retake the photo."
-            else "This doesn't look like a meal. Point the camera at your food and try again."
+            stringResource(if (unclear) R.string.scan_unclear_body else R.string.scan_not_food_body)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -533,15 +534,15 @@ private fun RejectedStep(rejected: ScanState.Rejected, onRetake: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                RetakeTip("Use bright, even light")
-                RetakeTip("Hold steady and fit the whole plate in the frame")
-                RetakeTip("Keep the food uncovered")
+                RetakeTip(stringResource(R.string.scan_tip_light))
+                RetakeTip(stringResource(R.string.scan_tip_steady))
+                RetakeTip(stringResource(R.string.scan_tip_uncovered))
             }
         }
     }
     Spacer(modifier = Modifier.height(20.dp))
     Button(onClick = onRetake, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-        Text("Retake photo")
+        Text(stringResource(R.string.scan_retake_photo))
     }
 }
 
@@ -568,7 +569,7 @@ private fun ErrorStep(message: String, onRetry: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Button(onClick = onRetry, shape = CircleShape) { Text("Try again") }
+        Button(onClick = onRetry, shape = CircleShape) { Text(stringResource(R.string.common_try_again)) }
     }
 }
 
@@ -675,6 +676,7 @@ private class CameraHandle {
 @Composable
 private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val ring = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+    val takePhoto = stringResource(R.string.photo_take)
     Box(
         modifier = modifier
             .size(72.dp)
@@ -682,8 +684,8 @@ private fun ShutterButton(enabled: Boolean, onClick: () -> Unit, modifier: Modif
             .padding(8.dp)
             .clip(CircleShape)
             .background(ring)
-            .clickable(enabled = enabled, onClickLabel = "Take photo", role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = "Take photo" }
+            .clickable(enabled = enabled, onClickLabel = takePhoto, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = takePhoto }
     )
 }
 

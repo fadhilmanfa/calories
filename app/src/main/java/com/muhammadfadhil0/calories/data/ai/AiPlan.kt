@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.data.ai
 
+import com.muhammadfadhil0.calories.R
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
@@ -137,7 +138,7 @@ class AiPlanRepository(private val context: Context) {
             supabase.postgrest.rpc("redeem_voucher", buildJsonObject { put("p_code", code) }).decodeAs<JsonObject>()
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
-            return@withContext VoucherResult(false, "Couldn't reach the server. Check your internet and try again.")
+            return@withContext VoucherResult(false, context.getString(R.string.voucher_no_server))
         }
         when (result["status"]?.jsonPrimitive?.contentOrNull) {
             "ok" -> {
@@ -146,13 +147,13 @@ class AiPlanRepository(private val context: Context) {
                 runCatching { refreshEntitlement() }
                 val proUntil = result["pro_until"]?.jsonPrimitive?.contentOrNull
                     ?.let { runCatching { OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
-                VoucherResult(true, "Voucher applied. Pro is active.", proUntil, extended = wasPro)
+                VoucherResult(true, context.getString(R.string.voucher_applied), proUntil, extended = wasPro)
             }
-            "already_redeemed" -> VoucherResult(false, "You've already used this voucher.")
-            "expired" -> VoucherResult(false, "This voucher has expired.")
-            "used_up" -> VoucherResult(false, "This voucher has been fully used.")
-            "too_many_attempts" -> VoucherResult(false, "Too many tries. Try again in an hour.")
-            else -> VoucherResult(false, "That voucher code isn't valid.")
+            "already_redeemed" -> VoucherResult(false, context.getString(R.string.voucher_already_used))
+            "expired" -> VoucherResult(false, context.getString(R.string.voucher_expired))
+            "used_up" -> VoucherResult(false, context.getString(R.string.voucher_used_up))
+            "too_many_attempts" -> VoucherResult(false, context.getString(R.string.voucher_too_many))
+            else -> VoucherResult(false, context.getString(R.string.voucher_invalid))
         }
     }
 }

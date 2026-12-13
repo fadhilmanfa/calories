@@ -1,5 +1,9 @@
 package com.muhammadfadhil0.calories.ui.pages.tubuh
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.muhammadfadhil0.calories.ui.components.mealTypeLabel
+import com.muhammadfadhil0.calories.ui.components.activityLabel
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -103,54 +107,54 @@ fun Tubuh(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.
 
     when (editing) {
         "Birthday" -> BirthDateSheet(birthDate, { birthDate = it; repo.birthDate = it }, closeSheet)
-        "Height" -> NumberSheet("Height", height, "cm", { height = it; repo.height = it }, closeSheet)
+        "Height" -> NumberSheet(stringResource(R.string.body_height), height, "cm", { height = it; repo.height = it }, closeSheet)
         // Logged as a weigh-in too, so the chart and the profile weight never disagree.
-        "Weight" -> DecimalSheet("Weight", weight, "kg", { weight = it; scope.launch { logWeight(context, it.toDouble()) } }, closeSheet)
-        "Target weight" -> DecimalSheet("Target weight", targetWeight, "kg", { targetWeight = it; repo.targetWeight = it }, closeSheet)
+        "Weight" -> DecimalSheet(stringResource(R.string.body_weight), weight, "kg", { weight = it; scope.launch { logWeight(context, it.toDouble()) } }, closeSheet)
+        "Target weight" -> DecimalSheet(stringResource(R.string.body_target_weight), targetWeight, "kg", { targetWeight = it; repo.targetWeight = it }, closeSheet)
         // Typing a number switches to manual; "Use automatic daily goal" switches back.
-        "Daily goal" -> NumberSheet("Daily goal", dailyGoal, "kcal", {
+        "Daily goal" -> NumberSheet(stringResource(R.string.body_daily_goal), dailyGoal, "kcal", {
             dailyGoal = it
             repo.dailyGoal = it
             dailyGoalAuto = false
             repo.dailyGoalAuto = false
         }, closeSheet)
-        "Protein goal" -> NumberSheet("Protein goal", "$proteinGrams", "g", { proteinGoal = it; repo.proteinGoal = it }, closeSheet)
-        "Activity" -> ChoiceSheet("Activity", activity, listOf("Low", "Moderate", "High"), { activity = it; repo.activity = it }, closeSheet)
+        "Protein goal" -> NumberSheet(stringResource(R.string.body_protein_goal), "$proteinGrams", "g", { proteinGoal = it; repo.proteinGoal = it }, closeSheet)
+        "Activity" -> ChoiceSheet(stringResource(R.string.body_activity), activity, listOf("Low", "Moderate", "High"), { activity = it; repo.activity = it }, closeSheet, label = { activityLabel(it) })
         in MealSchedule.MEALS -> {
             val meal = editing!!
             val window = mealSchedule.window(meal)
-            TimeRangeSheet(meal, window.start, window.end, { start, end ->
+            TimeRangeSheet(mealTypeLabel(meal), window.start, window.end, { start, end ->
                 mealSchedule = mealSchedule.with(meal, MealWindow(start, end))
                 repo.mealSchedule = mealSchedule
             }, closeSheet)
         }
     }
 
-    SettingsSubPage("Body & goal", onBack, modifier, topPadding, bottomPadding) {
-        Section("Body & goal") {
-            InfoRow("Birthday", onClick = { editing = "Birthday" }, icon = R.drawable.ic_cake) {
+    SettingsSubPage(stringResource(R.string.body_title), onBack, modifier, topPadding, bottomPadding) {
+        Section(stringResource(R.string.body_title)) {
+            InfoRow(stringResource(R.string.edit_birthday), onClick = { editing = "Birthday" }, icon = R.drawable.ic_cake) {
                 EditableValue(
-                    if (birthDate.isEmpty() && ageYears != null) "$ageYears years" else formatBirthDate(birthDate, ageYears)
+                    if (birthDate.isEmpty() && ageYears != null) pluralStringResource(R.plurals.age_years, ageYears, ageYears) else formatBirthDate(birthDate, ageYears)
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            InfoRow("Height", onClick = { editing = "Height" }, icon = R.drawable.ic_height) { EditableValue("$height cm") }
+            InfoRow(stringResource(R.string.body_height), onClick = { editing = "Height" }, icon = R.drawable.ic_height) { EditableValue("$height cm") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            InfoRow("Weight", onClick = { editing = "Weight" }, icon = R.drawable.ic_scale) { EditableValue("$weight kg") }
+            InfoRow(stringResource(R.string.body_weight), onClick = { editing = "Weight" }, icon = R.drawable.ic_scale) { EditableValue("$weight kg") }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            InfoRow("Target weight", onClick = { editing = "Target weight" }, icon = R.drawable.ic_flag) {
+            InfoRow(stringResource(R.string.body_target_weight), onClick = { editing = "Target weight" }, icon = R.drawable.ic_flag) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     HealthyWeightWarning(heightCm, targetKg)
                     EditableValue("$targetWeight kg")
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            InfoRow("Activity", onClick = { editing = "Activity" }, icon = R.drawable.ic_directions_run) {
-                EditableValue(activity)
+            InfoRow(stringResource(R.string.body_activity), onClick = { editing = "Activity" }, icon = R.drawable.ic_directions_run) {
+                EditableValue(activityLabel(activity))
             }
         }
         if (direction != null && direction != GoalDirection.Maintain) {
-            Section("Your pace") {
+            Section(stringResource(R.string.body_your_pace)) {
                 PaceSlider(
                     direction = direction,
                     pace = pace,
@@ -160,7 +164,7 @@ fun Tubuh(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.
                 )
             }
         }
-        Section("Daily calories") {
+        Section(stringResource(R.string.body_daily_calories)) {
             DailyGoalRows(
                 auto = dailyGoalAuto,
                 manualValue = dailyGoal,
@@ -170,28 +174,28 @@ fun Tubuh(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.
                 proteinWeightKg = if (proteinIsAuto) weightKg else null
             )
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            InfoRow("Protein goal", onClick = { editing = "Protein goal" }) {
+            InfoRow(stringResource(R.string.body_protein_goal), onClick = { editing = "Protein goal" }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (proteinIsAuto) InfoButton { showProteinInfo = true }
-                    EditableValue(if (proteinIsAuto) "$proteinGrams g (auto)" else "$proteinGrams g")
+                    EditableValue(if (proteinIsAuto) stringResource(R.string.body_protein_auto, proteinGrams) else "$proteinGrams g")
                 }
             }
             if (!proteinIsAuto) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 // Clearing the saved number hands the goal back to weight × activity.
-                InfoRow("Use automatic protein goal", onClick = { proteinGoal = ""; repo.proteinGoal = "" }) {}
+                InfoRow(stringResource(R.string.body_use_auto_protein), onClick = { proteinGoal = ""; repo.proteinGoal = "" }) {}
             }
         }
-        Section("Meal times") {
+        Section(stringResource(R.string.body_meal_times)) {
             MealSchedule.MEALS.forEachIndexed { index, meal ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 val window = mealSchedule.window(meal)
-                InfoRow(meal, onClick = { editing = meal }) {
+                InfoRow(mealTypeLabel(meal), onClick = { editing = meal }) {
                     EditableValue("${formatTimeOfDay(context, window.start)} – ${formatTimeOfDay(context, window.end)}")
                 }
             }
             Text(
-                text = "New scans are filed under the meal whose time they fall in. Anything outside these times is a Snack.",
+                text = stringResource(R.string.body_meal_times_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

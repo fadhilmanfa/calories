@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -123,12 +125,12 @@ fun Home(
     var loggingWeight by rememberSaveable { mutableStateOf(false) }
     if (loggingWeight) {
         DecimalSheet(
-            title = "Log weight",
+            title = stringResource(R.string.home_log_weight),
             value = weightEntries?.lastOrNull()?.let { plainKg(it.weightKg) } ?: tubuh.weight,
             unit = "kg",
             onSave = { scope.launch { logWeight(context, it.toDouble()) } },
             onDismiss = { loggingWeight = false },
-            hint = "Weigh yourself in the morning, before eating, for comparable results."
+            hint = stringResource(R.string.home_log_weight_hint)
         )
     }
 
@@ -167,7 +169,7 @@ fun Home(
                     },
                     shape = CircleShape
                 ) {
-                    Text("Back to today")
+                    Text(stringResource(R.string.home_back_to_today))
                 }
             }
         }
@@ -229,7 +231,7 @@ fun Home(
                         modifier = Modifier.fillMaxWidth(),
                         shape = CircleShape
                     ) {
-                        Text("Buka Analisis Anda")
+                        Text(stringResource(R.string.home_open_analysis))
                     }
 
                     Spacer(Modifier.height(16.dp))

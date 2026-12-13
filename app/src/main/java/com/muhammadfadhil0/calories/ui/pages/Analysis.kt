@@ -1,5 +1,9 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.muhammadfadhil0.calories.ui.components.mealTypeLabel
+import com.muhammadfadhil0.calories.data.Tip
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,6 +70,7 @@ import com.muhammadfadhil0.calories.data.ai.InsightInput
 import com.muhammadfadhil0.calories.data.ai.aiTargetLabel
 import com.muhammadfadhil0.calories.data.ai.generateInsight
 import com.muhammadfadhil0.calories.data.ai.insightDataHash
+import com.muhammadfadhil0.calories.data.tampilan.isIndonesian
 import com.muhammadfadhil0.calories.data.ai.periodKey
 import com.muhammadfadhil0.calories.data.ai.rememberBodyProfile
 import com.muhammadfadhil0.calories.data.ai.savedInsight
@@ -109,6 +115,7 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
     val goals = rememberGoals()
     val body = rememberBodyProfile()
     val context = LocalContext.current
+    val resources = LocalResources.current
     // The page's scope, not the sheet's: closing the sheet mid-request still saves the answer.
     val scope = rememberCoroutineScope()
 
@@ -120,7 +127,7 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
     val input = remember(entries, range, start, end, today, goals, body) {
         entries?.let { InsightInput(range, start, end, today, it, goals, body) }
     }
-    val currentHash = remember(input) { input?.let(::insightDataHash) }
+    val currentHash = remember(input) { input?.let { insightDataHash(it, isIndonesian(context)) } }
 
     fun generate() {
         val request = input ?: return
@@ -132,7 +139,7 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
                 AiInsightSheetState.Error(e.message.orEmpty())
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                AiInsightSheetState.Error("Something went wrong. Try again.")
+                AiInsightSheetState.Error(resources.getString(R.string.error_generic))
             }
         }
     }
@@ -142,7 +149,7 @@ fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) 
             state = phase
                 ?: saved?.let { AiInsightSheetState.Result(it, isStale = it.dataHash != currentHash) }
                 ?: AiInsightSheetState.Consent,
-            periodWord = range.name.lowercase(),
+            periodWord = periodWord(range),
             aiTarget = remember { aiTargetLabel(context) },
             onAllow = { dontAskAgain ->
                 if (dontAskAgain) AiSettings(context).skipInsightConsent = true
@@ -230,9 +237,9 @@ private fun AnalysisLayout(
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text(
                 when {
-                    entries?.isEmpty() == true -> "Log a meal to get AI recommendations"
-                    hasSavedInsight -> "View AI recommendations"
-                    else -> "Get AI recommendations"
+                    entries?.isEmpty() == true -> stringResource(R.string.analysis_ai_log_first)
+                    hasSavedInsight -> stringResource(R.string.analysis_ai_view)
+                    else -> stringResource(R.string.analysis_ai_get)
                 }
             )
         }
@@ -256,12 +263,12 @@ private fun Header(
             IconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.common_back),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
             Text(
-                text = "Your analysis",
+                text = stringResource(R.string.analysis_title),
                 modifier = Modifier.padding(start = 10.dp),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -274,14 +281,14 @@ private fun Header(
                     selected = r == range,
                     onClick = { onRangeChange(r) },
                     shape = SegmentedButtonDefaults.itemShape(i, AnalysisRange.entries.size),
-                    label = { Text(r.name) }
+                    label = { Text(rangeLabel(r)) }
                 )
             }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onShift(-1) }) {
-                Icon(painter = painterResource(R.drawable.ic_chevron_left), contentDescription = "Previous")
+                Icon(painter = painterResource(R.drawable.ic_chevron_left), contentDescription = stringResource(R.string.common_previous))
             }
             Text(
                 text = label,
@@ -292,7 +299,7 @@ private fun Header(
             )
             // No future periods: nothing can be logged there yet.
             IconButton(onClick = { onShift(1) }, enabled = canGoForward) {
-                Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = "Next")
+                Icon(painter = painterResource(R.drawable.ic_chevron_right), contentDescription = stringResource(R.string.common_next))
             }
         }
     }
@@ -300,13 +307,33 @@ private fun Header(
 
 private fun format(pattern: String, millis: Long) = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(millis))
 
+@Composable
+private fun rangeLabel(range: AnalysisRange): String = stringResource(
+    when (range) {
+        AnalysisRange.Day -> R.string.analysis_range_day
+        AnalysisRange.Week -> R.string.analysis_range_week
+        AnalysisRange.Month -> R.string.analysis_range_month
+    }
+)
+
+/** "day", "week" or "month" in the current language, for sentences in the AI sheet. */
+@Composable
+private fun periodWord(range: AnalysisRange): String = stringResource(
+    when (range) {
+        AnalysisRange.Day -> R.string.analysis_word_day
+        AnalysisRange.Week -> R.string.analysis_word_week
+        AnalysisRange.Month -> R.string.analysis_word_month
+    }
+)
+
+@Composable
 private fun periodLabel(range: AnalysisRange, start: Long, end: Long, today: Long): String = when (range) {
-    AnalysisRange.Day -> if (start == today) "Today" else format("EEE, d MMM yyyy", start)
+    AnalysisRange.Day -> if (start == today) stringResource(R.string.common_today) else format("EEE, d MMM yyyy", start)
     AnalysisRange.Week -> {
         val last = addDays(end, -1)
         val first = if (format("MM", start) == format("MM", last)) format("d", start) else format("d MMM", start)
         val dates = "$first – ${format("d MMM yyyy", last)}"
-        if (today in start until end) "This week · $dates" else dates
+        if (today in start until end) stringResource(R.string.analysis_this_week, dates) else dates
     }
     AnalysisRange.Month -> format("MMMM yyyy", start)
 }
@@ -326,15 +353,15 @@ private fun DayContent(entries: List<FoodEntry>, goal: Int) {
         CalorieSummary(consumed = entries.sumOf { it.kcal }, goal = goal)
         SectionCard {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                MacroStat("Protein", entries.sumOf { it.proteinG })
-                MacroStat("Carbs", entries.sumOf { it.carbsG })
-                MacroStat("Fat", entries.sumOf { it.fatG })
+                MacroStat(stringResource(R.string.macro_protein), entries.sumOf { it.proteinG })
+                MacroStat(stringResource(R.string.macro_carbs), entries.sumOf { it.carbsG })
+                MacroStat(stringResource(R.string.macro_fat), entries.sumOf { it.fatG })
             }
         }
 
-        SectionTitle("Food log")
+        SectionTitle(stringResource(R.string.analysis_food_log))
         SectionCard {
-            if (entries.isEmpty()) EmptyText("No food logged")
+            if (entries.isEmpty()) EmptyText(stringResource(R.string.meal_no_food_logged))
             entries.forEachIndexed { i, entry ->
                 if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 LogRow(entry, thumbnails[entry.id])
@@ -343,7 +370,7 @@ private fun DayContent(entries: List<FoodEntry>, goal: Int) {
 
         WeightSection()
 
-        SectionTitle("Recommendations")
+        SectionTitle(stringResource(R.string.analysis_recommendations))
         SectionCard {
             recommendations.forEach { RecommendationRow(it) }
         }
@@ -374,7 +401,7 @@ private fun PeriodContent(
         CalorieSummary(
             consumed = summary.avgKcal,
             goal = goals.kcal,
-            unit = "kcal/day",
+            unit = stringResource(R.string.unit_kcal_per_day),
             caption = averageCaption(summary, goals.kcal)
         )
 
@@ -389,7 +416,7 @@ private fun PeriodContent(
 
         PeriodStats(summary, goals)
 
-        SectionTitle("Average macros")
+        SectionTitle(stringResource(R.string.analysis_avg_macros))
         SectionCard {
             val proteinKcal = summary.avgProteinG * 4
             val carbsKcal = summary.avgCarbsG * 4
@@ -397,15 +424,15 @@ private fun PeriodContent(
             // Shares use macro energy, same as the recommendations, so they add up to 100%.
             val macroKcal = (proteinKcal + carbsKcal + fatKcal).coerceAtLeast(1)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                MacroStat("Protein", summary.avgProteinG, share = proteinKcal * 100 / macroKcal)
-                MacroStat("Carbs", summary.avgCarbsG, share = carbsKcal * 100 / macroKcal)
-                MacroStat("Fat", summary.avgFatG, share = fatKcal * 100 / macroKcal)
+                MacroStat(stringResource(R.string.macro_protein), summary.avgProteinG, share = proteinKcal * 100 / macroKcal)
+                MacroStat(stringResource(R.string.macro_carbs), summary.avgCarbsG, share = carbsKcal * 100 / macroKcal)
+                MacroStat(stringResource(R.string.macro_fat), summary.avgFatG, share = fatKcal * 100 / macroKcal)
             }
         }
 
-        SectionTitle("Calories by meal")
+        SectionTitle(stringResource(R.string.analysis_kcal_by_meal))
         SectionCard {
-            if (summary.kcalByMealType.isEmpty()) EmptyText("No food logged")
+            if (summary.kcalByMealType.isEmpty()) EmptyText(stringResource(R.string.meal_no_food_logged))
             summary.kcalByMealType.forEach { (type, kcal) ->
                 MealShareRow(type, kcal, percent = kcal * 100 / summary.totalKcal.coerceAtLeast(1))
             }
@@ -414,34 +441,35 @@ private fun PeriodContent(
         val highest = summary.highest
         val lowest = summary.lowest
         if (highest != null) {
-            SectionTitle("Highlights")
+            SectionTitle(stringResource(R.string.analysis_highlights))
             SectionCard {
-                HighlightRow("Highest day", highest, onOpenDay)
+                HighlightRow(stringResource(R.string.analysis_highest_day), highest, onOpenDay)
                 if (lowest != null && summary.loggedDays > 1) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HighlightRow("Lowest day", lowest, onOpenDay)
+                    HighlightRow(stringResource(R.string.analysis_lowest_day), lowest, onOpenDay)
                 }
             }
         }
 
         WeightSection()
 
-        SectionTitle("Recommendations")
+        SectionTitle(stringResource(R.string.analysis_recommendations))
         SectionCard {
             recommendations.forEach { RecommendationRow(it) }
         }
     }
 }
 
+@Composable
 private fun averageCaption(summary: PeriodSummary, goal: Int): String {
-    if (summary.loggedDays == 0) return "No days logged yet"
+    if (summary.loggedDays == 0) return stringResource(R.string.analysis_no_days)
     val diff = summary.avgKcal - goal
     val vsGoal = when {
-        diff > 0 -> "$diff over goal"
-        diff < 0 -> "${-diff} under goal"
-        else -> "Right on goal"
+        diff > 0 -> stringResource(R.string.analysis_over_goal, diff)
+        diff < 0 -> stringResource(R.string.analysis_under_goal, -diff)
+        else -> stringResource(R.string.analysis_on_goal)
     }
-    return "$vsGoal · ${summary.loggedDays} of ${summary.elapsedDays} days logged"
+    return stringResource(R.string.analysis_days_logged, vsGoal, summary.loggedDays, summary.elapsedDays)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -451,28 +479,28 @@ private fun PeriodStats(summary: PeriodSummary, goals: Goals) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // IntrinsicSize.Min + StatCard's fillMaxHeight keeps each pair the same height.
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("On target", "${summary.onTargetDays}", "/ ${summary.loggedDays} days", Modifier.weight(1f)) {
-                CardFooter("Within ${goals.kcal} kcal")
+            StatCard(stringResource(R.string.analysis_on_target), "${summary.onTargetDays}", stringResource(R.string.analysis_of_days, summary.loggedDays), Modifier.weight(1f)) {
+                CardFooter(stringResource(R.string.analysis_within_kcal, goals.kcal))
             }
-            StatCard("Over goal", "${summary.overDays}", "days", Modifier.weight(1f)) {
+            StatCard(stringResource(R.string.analysis_over_goal_title), "${summary.overDays}", stringResource(R.string.analysis_days), Modifier.weight(1f)) {
                 CardFooter(
-                    text = if (summary.overDays == 0) "None, nice!" else "Above ${goals.kcal} kcal",
+                    text = if (summary.overDays == 0) stringResource(R.string.analysis_none_nice) else stringResource(R.string.analysis_above_kcal, goals.kcal),
                     isWarning = summary.overDays > 0
                 )
             }
         }
         Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StatCard("Total", kcalFormat.format(summary.totalKcal), "kcal", Modifier.weight(1f)) {
-                CardFooter("Across ${summary.loggedDays} logged days")
+            StatCard(stringResource(R.string.analysis_total), kcalFormat.format(summary.totalKcal), "kcal", Modifier.weight(1f)) {
+                CardFooter(pluralStringResource(R.plurals.analysis_across_days, summary.loggedDays, summary.loggedDays))
             }
-            StatCard("Avg protein", "${summary.avgProteinG}", "g/day", Modifier.weight(1f)) {
+            StatCard(stringResource(R.string.analysis_avg_protein), "${summary.avgProteinG}", stringResource(R.string.unit_g_per_day), Modifier.weight(1f)) {
                 LinearWavyProgressIndicator(
                     progress = { (summary.avgProteinG / goals.proteinG.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth(),
                     stopSize = 0.dp
                 )
                 Spacer(Modifier.height(8.dp))
-                CardFooter("Goal ${goals.proteinG} g")
+                CardFooter(stringResource(R.string.analysis_goal_g, goals.proteinG))
             }
         }
     }
@@ -492,7 +520,7 @@ private fun MealShareRow(type: String, kcal: Int, percent: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = type,
+                text = mealTypeLabel(type),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
@@ -543,7 +571,7 @@ private fun WeightSection() {
     val context = LocalContext.current
     val entries = rememberWeightEntries() ?: return
     val tubuh = remember { TubuhRepository(context) }
-    SectionTitle("Weight progress")
+    SectionTitle(stringResource(R.string.analysis_weight_progress))
     // Draws its own cards (stats, change, chart).
     WeightProgress(
         entries = entries,
@@ -628,7 +656,7 @@ private fun LogRow(entry: FoodEntry, photo: ImageBitmap?) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = entry.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(
-                text = "$time · ${entry.mealType}",
+                text = "$time · ${mealTypeLabel(entry.mealType)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -638,7 +666,8 @@ private fun LogRow(entry: FoodEntry, photo: ImageBitmap?) {
 }
 
 @Composable
-private fun RecommendationRow(text: String) {
+private fun RecommendationRow(tip: Tip) {
+    val text = stringResource(tip.res, *tip.args.toTypedArray())
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(
             painter = painterResource(R.drawable.ic_check),

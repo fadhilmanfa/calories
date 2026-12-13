@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scan_error_generic">Kami tidak bisa menganalisis makanan ini.</string>
+    <string name="scan_save_failed">Gagal menyimpan makananmu</string>
+    <string name="scan_your_meal">Makananmu</string>
+    <string name="scan_title">Scan makananmu</string>
+    <string name="scan_camera_needed">Akses kamera diperlukan untuk scan makanan</string>
+    <string name="scan_allow_camera">Izinkan kamera</string>
+    <string name="scan_hint_auto">Arahkan kamera ke makananmu. Foto akan diambil otomatis.</string>
+    <string name="scan_hint_manual">Arahkan kamera ke makananmu lalu ketuk tombol foto.</string>
+    <string name="scan_analyzing">Menganalisis makananmu…</string>
+    <string name="scan_retake">Foto ulang</string>
+    <string name="scan_rejected_photo">Foto yang tidak bisa dianalisis</string>
+    <string name="scan_unclear_title">Foto kurang jelas</string>
+    <string name="scan_not_food_title">Tidak ada makanan</string>
+    <string name="scan_unclear_body">Kami tidak bisa mengenali isi piringnya. Silakan foto ulang.</string>
+    <string name="scan_not_food_body">Ini sepertinya bukan makanan. Arahkan kamera ke makananmu lalu coba lagi.</string>
+    <string name="scan_tip_light">Gunakan cahaya yang terang dan merata</string>
+    <string name="scan_tip_steady">Pegang HP dengan stabil dan masukkan seluruh piring ke dalam bingkai</string>
+    <string name="scan_tip_uncovered">Jangan tutupi makanannya</string>
+    <string name="scan_retake_photo">Foto ulang</string>
+    <string name="common_try_again">Coba lagi</string>
+    <string name="scantips_title">Sebelum scan</string>
+    <string name="scantips_clear_title">Jaga kamera tetap bersih</string>
+    <string name="scantips_clear_body">Lap lensa dan gunakan pencahayaan yang baik supaya makananmu terlihat jelas.</string>
+    <string name="scantips_portion_title">Foto porsimu saja</string>
+    <string name="scantips_portion_body">Foto hanya yang akan kamu makan, bukan seluruh meja.</string>
+    <string name="scantips_mistakes_title">Scan AI bisa keliru</string>
+    <string name="scantips_mistakes_body">Anggap hasilnya sebagai perkiraan dan ubah kalau terlihat kurang tepat.</string>
+    <string name="scantips_dont_show">Jangan tampilkan lagi</string>
+    <string name="common_got_it">Mengerti</string>
+    <string name="manual_error_generic">Kami tidak bisa memperkirakan makanan ini.</string>
+    <string name="manual_title">Kamu makan apa?</string>
+    <string name="manual_food_name">Nama makanan</string>
+    <string name="manual_food_placeholder">mis. Nasi goreng dengan 2 telur</string>
+    <string name="manual_food_hint">Tambahkan berapa banyak yang kamu makan, seperti \"2 telur\" atau \"1 mangkuk\". Porsinya bisa diubah setelah ini.</string>
+    <string name="manual_estimate">Perkirakan kalori</string>
+    <string name="manual_estimating">Memperkirakan kalori…</string>
+    <string name="manual_less">Kurangi %1$s</string>
+    <string name="manual_more">Tambah %1$s</string>
+    <string name="scan_unreadable_photo">Kami tidak bisa menganalisis foto ini.</string>
+    <string name="scan_fallback_name">Makanan</string>
+    <string name="manual_not_food">Itu sepertinya bukan makanan atau minuman.</string>
+</resources>

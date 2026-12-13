@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.pages.notifikasi
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -77,17 +78,17 @@ fun Notifikasi(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp
     val days = DayOfWeek.entries.associateBy { it.getDisplayName(TextStyle.FULL, Locale.getDefault()) }
 
     when (editing) {
-        "Day" -> ChoiceSheet("Day", day.getDisplayName(TextStyle.FULL, Locale.getDefault()), days.keys.toList(), {
+        "Day" -> ChoiceSheet(stringResource(R.string.notif_day), day.getDisplayName(TextStyle.FULL, Locale.getDefault()), days.keys.toList(), {
             day = days.getValue(it)
             repo.weighInDay = day
         }, { editing = null })
-        "Time" -> TimeSheet("Time", time, { time = it; repo.weighInTime = it }, { editing = null })
+        "Time" -> TimeSheet(stringResource(R.string.notif_time), time, { time = it; repo.weighInTime = it }, { editing = null })
     }
 
-    SettingsSubPage("Notifications", onBack, modifier, topPadding, bottomPadding) {
+    SettingsSubPage(stringResource(R.string.notif_title), onBack, modifier, topPadding, bottomPadding) {
         if (enabled && !canPost) NotificationsOffCard(onAllow = allow)
-        Section("Weigh-in reminder") {
-            InfoRow("Weekly reminder", icon = R.drawable.ic_notifications) {
+        Section(stringResource(R.string.notif_weigh_in_reminder)) {
+            InfoRow(stringResource(R.string.notif_weekly_reminder), icon = R.drawable.ic_notifications) {
                 Switch(checked = enabled, onCheckedChange = {
                     enabled = it
                     repo.weighInReminder = it
@@ -96,17 +97,16 @@ fun Notifikasi(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp
             }
             if (enabled) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Day", onClick = { editing = "Day" }, icon = R.drawable.ic_calendar) {
+                InfoRow(stringResource(R.string.notif_day), onClick = { editing = "Day" }, icon = R.drawable.ic_calendar) {
                     EditableValue(day.getDisplayName(TextStyle.FULL, Locale.getDefault()))
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Time", onClick = { editing = "Time" }, icon = R.drawable.ic_schedule) {
+                InfoRow(stringResource(R.string.notif_time), onClick = { editing = "Time" }, icon = R.drawable.ic_schedule) {
                     EditableValue(formatTimeOfDay(context, time))
                 }
             }
             Text(
-                text = "Weigh yourself once a week, at the same time of day, ideally in the morning before eating. " +
-                    "No reminder is sent if you've already logged your weight that week.",
+                text = stringResource(R.string.notif_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(16.dp)
@@ -129,19 +129,19 @@ private fun NotificationsOffCard(onAllow: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "Notifications are off",
+                text = stringResource(R.string.notif_off_title),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Calories can't show reminders until notifications are allowed for this app.",
+                text = stringResource(R.string.notif_off_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             Button(onClick = onAllow, shape = CircleShape, modifier = Modifier.padding(top = 4.dp)) {
-                Text("Allow notifications")
+                Text(stringResource(R.string.notif_allow))
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,20 +124,20 @@ private fun ConsentBody(
     onCancel: () -> Unit
 ) {
     var dontAskAgain by remember { mutableStateOf(false) }
-    SheetTitle("Share your food log with AI?")
+    SheetTitle(stringResource(R.string.insight_consent_title))
     Spacer(Modifier.height(8.dp))
     Text(
-        text = "To give recommendations, this $periodWord's data is sent to your AI service ($aiTarget).",
+        text = stringResource(R.string.insight_consent_body, periodWord, aiTarget),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.fillMaxWidth(),
         textAlign = TextAlign.Center
     )
     Spacer(Modifier.height(16.dp))
-    InfoRow(R.drawable.ic_restaurant, "Food log", "Meal names, times, calories and macros for this $periodWord only.")
-    InfoRow(R.drawable.ic_bar_chart, "Goals", "Your daily calorie and protein goals.")
-    InfoRow(R.drawable.ic_account_box, "Body", "Weight, target weight and activity level.")
-    InfoRow(R.drawable.ic_photo_camera, "No photos", "Meal photos stay on your phone.")
+    InfoRow(R.drawable.ic_restaurant, stringResource(R.string.analysis_food_log), stringResource(R.string.insight_consent_food, periodWord))
+    InfoRow(R.drawable.ic_bar_chart, stringResource(R.string.insight_consent_goals), stringResource(R.string.insight_consent_goals_body))
+    InfoRow(R.drawable.ic_account_box, stringResource(R.string.insight_consent_body_title), stringResource(R.string.insight_consent_body_body))
+    InfoRow(R.drawable.ic_photo_camera, stringResource(R.string.insight_consent_no_photos), stringResource(R.string.insight_consent_no_photos_body))
     Spacer(Modifier.height(12.dp))
     Row(
         modifier = Modifier
@@ -146,15 +147,15 @@ private fun ConsentBody(
     ) {
         Checkbox(checked = dontAskAgain, onCheckedChange = null)
         Spacer(Modifier.width(12.dp))
-        Text("Don't ask again", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.insight_dont_ask), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
     }
     Spacer(Modifier.height(16.dp))
     Button(onClick = { onAllow(dontAskAgain) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-        Text("Allow & analyze")
+        Text(stringResource(R.string.insight_allow))
     }
     Spacer(Modifier.height(8.dp))
     OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-        Text("Cancel")
+        Text(stringResource(R.string.common_cancel))
     }
 }
 
@@ -190,12 +191,12 @@ private fun LoadingBody(periodWord: String) {
         AppLoader()
         Spacer(Modifier.height(16.dp))
         Text(
-            text = "Analyzing your $periodWord…",
+            text = stringResource(R.string.insight_analyzing, periodWord),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = "You can close this; the result will be saved.",
+            text = stringResource(R.string.insight_can_close),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -221,13 +222,13 @@ private fun ResultBody(
             modifier = Modifier.size(24.dp)
         )
         Text(
-            text = "Your $periodWord with AI",
+            text = stringResource(R.string.insight_result_title, periodWord),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
     Text(
-        text = "Generated $generated",
+        text = stringResource(R.string.insight_generated, generated),
         // Icon (24dp) + gap (8dp), so it lines up with the title text, not the icon.
         modifier = Modifier.padding(start = 32.dp),
         style = MaterialTheme.typography.labelMedium,
@@ -248,7 +249,7 @@ private fun ResultBody(
                     tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 Text(
-                    text = "Your log changed since this was made. Regenerate to include the latest meals.",
+                    text = stringResource(R.string.insight_stale),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
@@ -263,7 +264,7 @@ private fun ResultBody(
 
     if (insight.highlights.isNotEmpty()) {
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Highlights")
+        SectionLabel(stringResource(R.string.analysis_highlights))
         insight.highlights.forEach { (title, detail) ->
             Spacer(Modifier.height(8.dp))
             Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -279,7 +280,7 @@ private fun ResultBody(
 
     if (insight.suggestions.isNotEmpty()) {
         Spacer(Modifier.height(20.dp))
-        SectionLabel("Try this")
+        SectionLabel(stringResource(R.string.insight_try_this))
         insight.suggestions.forEach { suggestion ->
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -296,20 +297,20 @@ private fun ResultBody(
 
     Spacer(Modifier.height(16.dp))
     Text(
-        text = "AI can make mistakes. Treat this as guidance, not medical advice.",
+        text = stringResource(R.string.insight_disclaimer),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(Modifier.height(16.dp))
     // A fresh answer costs tokens, so Regenerate is the main action only when the log changed.
     if (state.isStale) {
-        Button(onClick = onRegenerate, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Regenerate") }
+        Button(onClick = onRegenerate, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.insight_regenerate)) }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Close") }
+        OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_close)) }
     } else {
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Done") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_done)) }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onRegenerate, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Regenerate") }
+        OutlinedButton(onClick = onRegenerate, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.insight_regenerate)) }
     }
 }
 
@@ -329,7 +330,7 @@ private fun ErrorBody(message: String, onRetry: () -> Unit, onClose: () -> Unit)
         )
     }
     Spacer(Modifier.height(12.dp))
-    SheetTitle("Couldn't get recommendations")
+    SheetTitle(stringResource(R.string.insight_error_title))
     Spacer(Modifier.height(8.dp))
     Text(
         text = message,
@@ -339,9 +340,9 @@ private fun ErrorBody(message: String, onRetry: () -> Unit, onClose: () -> Unit)
         textAlign = TextAlign.Center
     )
     Spacer(Modifier.height(20.dp))
-    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Try again") }
+    Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_try_again)) }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Close") }
+    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_close)) }
 }
 
 // ---------- Previews ----------

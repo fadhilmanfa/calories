@@ -1,3 +1,6 @@
+import com.android.build.api.variant.impl.VariantOutputImpl
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Properties
 
 plugins {
@@ -17,8 +20,8 @@ android {
         applicationId = "com.muhammadfadhil0.calories"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -74,6 +77,33 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Release APK: calories_<versionName>_<ddMMyyyy>.apk
+val buildDate: String = LocalDate.now().format(DateTimeFormatter.ofPattern("ddMMyyyy"))
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.outputs.forEach { output ->
+            // outputFileName is only on the impl class; AGP has no public API for it.
+            (output as VariantOutputImpl).outputFileName.set(
+                output.versionName.map { "calories_${it}_$buildDate.apk" }
+            )
+        }
+    }
+}
+
+// After assembleRelease, print the APK folder and open it in Finder (skip with -PnoOpenOutput).
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    // Locals only: the configuration cache can't serialize references to the build script.
+    val outputDir = layout.buildDirectory.dir("outputs/apk/release")
+    val openOutput = !providers.gradleProperty("noOpenOutput").isPresent && System.getenv("CI") == null
+    doLast {
+        val dir = outputDir.get().asFile
+        dir.listFiles { f -> f.extension == "apk" }?.forEach { println("APK: ${it.absolutePath}") }
+        if (openOutput && System.getProperty("os.name").startsWith("Mac")) {
+            ProcessBuilder("open", dir.absolutePath).start()
+        }
     }
 }
 

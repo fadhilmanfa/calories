@@ -1,5 +1,9 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import androidx.compose.ui.res.stringResource
+import com.muhammadfadhil0.calories.ui.components.sexLabel
+import com.muhammadfadhil0.calories.ui.components.mealTypeLabel
+import com.muhammadfadhil0.calories.ui.components.activityLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -132,14 +136,14 @@ fun Welcome(modifier: Modifier = Modifier) {
 
 
     when (editing) {
-        "Sex" -> ChoiceSheet("Sex", sex, SEXES, { sex = it; akun.sex = it }, closeSheet)
+        "Sex" -> ChoiceSheet(stringResource(R.string.body_sex), sex, SEXES, { sex = it; akun.sex = it }, closeSheet, label = { sexLabel(it) })
         "Birthday" -> BirthDateSheet(birthDate, { birthDate = it; repo.birthDate = it }, closeSheet)
-        "Height" -> NumberSheet("Height", height, "cm", { height = it; repo.height = it }, closeSheet)
-        "Weight" -> DecimalSheet("Weight", weight, "kg", { weight = it; repo.weight = it }, closeSheet)
-        "Target weight" -> DecimalSheet("Target weight", targetWeight, "kg", { targetWeight = it; repo.targetWeight = it }, closeSheet)
-        "Activity" -> ChoiceSheet("Activity", activity, listOf("Low", "Moderate", "High"), { activity = it; repo.activity = it }, closeSheet)
+        "Height" -> NumberSheet(stringResource(R.string.body_height), height, "cm", { height = it; repo.height = it }, closeSheet)
+        "Weight" -> DecimalSheet(stringResource(R.string.body_weight), weight, "kg", { weight = it; repo.weight = it }, closeSheet)
+        "Target weight" -> DecimalSheet(stringResource(R.string.body_target_weight), targetWeight, "kg", { targetWeight = it; repo.targetWeight = it }, closeSheet)
+        "Activity" -> ChoiceSheet(stringResource(R.string.body_activity), activity, listOf("Low", "Moderate", "High"), { activity = it; repo.activity = it }, closeSheet, label = { activityLabel(it) })
         // Typing a number switches to manual; "Use automatic daily goal" switches back.
-        "Daily goal" -> NumberSheet("Daily goal", dailyGoal, "kcal", {
+        "Daily goal" -> NumberSheet(stringResource(R.string.body_daily_goal), dailyGoal, "kcal", {
             dailyGoal = it
             repo.dailyGoal = it
             dailyGoalAuto = false
@@ -148,7 +152,7 @@ fun Welcome(modifier: Modifier = Modifier) {
         in MealSchedule.MEALS -> {
             val meal = editing!!
             val window = mealSchedule.window(meal)
-            TimeRangeSheet(meal, window.start, window.end, { start, end ->
+            TimeRangeSheet(mealTypeLabel(meal), window.start, window.end, { start, end ->
                 mealSchedule = mealSchedule.with(meal, MealWindow(start, end))
                 repo.mealSchedule = mealSchedule
             }, closeSheet)
@@ -168,38 +172,38 @@ fun Welcome(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "Welcome to Calories",
+                text = stringResource(R.string.welcome_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "Tell us a bit about you so we can suggest a daily calorie goal. You can change everything later in Profile.",
+                text = stringResource(R.string.welcome_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Section("About you") {
-                InfoRow("Sex", onClick = { editing = "Sex" }, icon = R.drawable.ic_wc) { RequiredValue(sex, "") }
+            Section(stringResource(R.string.welcome_about_you)) {
+                InfoRow(stringResource(R.string.body_sex), onClick = { editing = "Sex" }, icon = R.drawable.ic_wc) { RequiredValue(if (sex.isEmpty()) "" else sexLabel(sex), "") }
             }
-            Section("Body & goal") {
-                InfoRow("Birthday", onClick = { editing = "Birthday" }, icon = R.drawable.ic_cake) {
+            Section(stringResource(R.string.body_title)) {
+                InfoRow(stringResource(R.string.edit_birthday), onClick = { editing = "Birthday" }, icon = R.drawable.ic_cake) {
                     RequiredValue(if (birthDate.isEmpty()) "" else formatBirthDate(birthDate, age), "")
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Height", onClick = { editing = "Height" }, icon = R.drawable.ic_height) { RequiredValue(height, "cm") }
+                InfoRow(stringResource(R.string.body_height), onClick = { editing = "Height" }, icon = R.drawable.ic_height) { RequiredValue(height, "cm") }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Weight", onClick = { editing = "Weight" }, icon = R.drawable.ic_scale) { RequiredValue(weight, "kg") }
+                InfoRow(stringResource(R.string.body_weight), onClick = { editing = "Weight" }, icon = R.drawable.ic_scale) { RequiredValue(weight, "kg") }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Target weight", onClick = { editing = "Target weight" }, icon = R.drawable.ic_flag) {
+                InfoRow(stringResource(R.string.body_target_weight), onClick = { editing = "Target weight" }, icon = R.drawable.ic_flag) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         HealthyWeightWarning(heightCm, targetKg)
                         RequiredValue(targetWeight, "kg")
                     }
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                InfoRow("Activity", onClick = { editing = "Activity" }, icon = R.drawable.ic_directions_run) { EditableValue(activity) }
+                InfoRow(stringResource(R.string.body_activity), onClick = { editing = "Activity" }, icon = R.drawable.ic_directions_run) { EditableValue(activityLabel(activity)) }
             }
             if (direction != null && direction != GoalDirection.Maintain) {
-                Section("Your pace") {
+                Section(stringResource(R.string.body_your_pace)) {
                     PaceSlider(
                         direction = direction,
                         pace = pace,
@@ -212,7 +216,7 @@ fun Welcome(modifier: Modifier = Modifier) {
                     )
                 }
             }
-            Section("Daily calories") {
+            Section(stringResource(R.string.body_daily_calories)) {
                 DailyGoalRows(
                     auto = dailyGoalAuto,
                     manualValue = dailyGoal,
@@ -221,16 +225,16 @@ fun Welcome(modifier: Modifier = Modifier) {
                     onUseAuto = { dailyGoalAuto = true; repo.dailyGoalAuto = true }
                 )
             }
-            Section("Meal times") {
+            Section(stringResource(R.string.body_meal_times)) {
                 MealSchedule.MEALS.forEachIndexed { index, meal ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     val window = mealSchedule.window(meal)
-                    InfoRow(meal, onClick = { editing = meal }) {
+                    InfoRow(mealTypeLabel(meal), onClick = { editing = meal }) {
                         EditableValue("${formatTimeOfDay(context, window.start)} – ${formatTimeOfDay(context, window.end)}")
                     }
                 }
                 Text(
-                    text = "New scans are filed under the meal whose time they fall in. Anything outside these times is a Snack.",
+                    text = stringResource(R.string.body_meal_times_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -245,14 +249,14 @@ fun Welcome(modifier: Modifier = Modifier) {
         ) {
             if (!ready) {
                 Text(
-                    text = "Fill in the required fields to continue.",
+                    text = stringResource(R.string.welcome_fill_required),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
             Button(onClick = finish, enabled = ready, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-                Text("Get started")
+                Text(stringResource(R.string.welcome_get_started))
             }
         }
     }
@@ -262,7 +266,7 @@ fun Welcome(modifier: Modifier = Modifier) {
 @Composable
 private fun RequiredValue(value: String, unit: String) {
     if (value.isEmpty()) {
-        EditableValue("Required", color = MaterialTheme.colorScheme.error)
+        EditableValue(stringResource(R.string.welcome_required), color = MaterialTheme.colorScheme.error)
     } else {
         EditableValue(if (unit.isEmpty()) value else "$value $unit")
     }

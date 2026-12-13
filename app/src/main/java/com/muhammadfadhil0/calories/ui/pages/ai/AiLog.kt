@@ -1,5 +1,8 @@
 package com.muhammadfadhil0.calories.ui.pages.ai
 
+import com.muhammadfadhil0.calories.ui.components.aiFeatureLabel
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,17 +59,17 @@ fun AiLog(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.
     logs?.firstOrNull { it.id == openId }?.let { AiLogDetailSheet(it, onDismiss = { openId = null }) }
     if (confirmClear) AlertDialog(
         onDismissRequest = { confirmClear = false },
-        title = { Text("Clear AI log?") },
-        text = { Text("All ${logs?.size ?: 0} entries and their photos will be removed. Your saved meals stay.") },
+        title = { Text(stringResource(R.string.ailog_clear_title)) },
+        text = { Text(pluralStringResource(R.plurals.ailog_clear_body, logs?.size ?: 0, logs?.size ?: 0)) },
         confirmButton = {
             TextButton(onClick = { confirmClear = false; scope.launch { clearAiLogs(context) } }) {
-                Text("Clear", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.ailog_clear), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.common_cancel)) } }
     )
 
-    SettingsSubPage("AI activity log", onBack, modifier, topPadding, bottomPadding) {
+    SettingsSubPage(stringResource(R.string.ai_log_title), onBack, modifier, topPadding, bottomPadding) {
         AiLogList(logs, onOpen = { openId = it.id }, onClear = { confirmClear = true })
     }
 }
@@ -76,13 +79,15 @@ private fun AiLogList(logs: List<AiLogEntry>?, onOpen: (AiLogEntry) -> Unit, onC
     when {
         logs == null -> Unit // first query is near-instant; no loader needed
         logs.isEmpty() -> Text(
-            text = "No AI activity yet. Each food scan will show up here with its time, result and the AI's response.",
+            text = stringResource(R.string.ailog_empty),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         else -> {
             // Newest first, grouped by calendar day.
-            logs.groupBy { dayLabel(it.startedAt) }.forEach { (day, dayLogs) ->
+            val today = stringResource(R.string.common_today)
+            val yesterday = stringResource(R.string.common_yesterday)
+            logs.groupBy { dayLabel(it.startedAt, today, yesterday) }.forEach { (day, dayLogs) ->
                 Section(day) {
                     dayLogs.forEachIndexed { i, log ->
                         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -90,7 +95,7 @@ private fun AiLogList(logs: List<AiLogEntry>?, onOpen: (AiLogEntry) -> Unit, onC
                     }
                 }
             }
-            OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text("Clear log") }
+            OutlinedButton(onClick = onClear, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ailog_clear_log)) }
         }
     }
 }
@@ -100,7 +105,7 @@ private fun LogRow(log: AiLogEntry, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClickLabel = "Show details", onClick = onClick)
+            .clickable(onClickLabel = stringResource(R.string.common_show_details), onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -112,7 +117,7 @@ private fun LogRow(log: AiLogEntry, onClick: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurface
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(log.feature, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(aiFeatureLabel(log.feature), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(
                 text = "${log.model} · ${formatDuration(log.durationMs)}",
                 style = MaterialTheme.typography.bodySmall,
@@ -122,21 +127,21 @@ private fun LogRow(log: AiLogEntry, onClick: () -> Unit) {
         }
         Icon(
             painter = painterResource(if (log.success) R.drawable.ic_check else R.drawable.ic_warning),
-            contentDescription = if (log.success) "Success" else "Failed",
+            contentDescription = stringResource(if (log.success) R.string.ailog_success else R.string.ailog_failed),
             tint = if (log.success) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             modifier = Modifier.size(20.dp)
         )
     }
 }
 
-private fun dayLabel(millis: Long): String {
+private fun dayLabel(millis: Long, todayText: String, yesterdayText: String): String {
     val day = Calendar.getInstance().apply { timeInMillis = millis }
     val today = Calendar.getInstance()
     fun sameDay(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
     val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
     return when {
-        sameDay(day, today) -> "Today"
-        sameDay(day, yesterday) -> "Yesterday"
+        sameDay(day, today) -> todayText
+        sameDay(day, yesterday) -> yesterdayText
         else -> SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(day.time)
     }
 }

@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -73,7 +74,7 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
             .padding(horizontal = 24.dp, vertical = 8.dp)
     ) {
         Text(
-            text = "Before you scan",
+            text = stringResource(R.string.scantips_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -83,20 +84,20 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
         TipRow(
             modifier = Modifier.padding(vertical = 20.dp),
             icon = R.drawable.ic_photo_camera,
-            title = "Keep the camera clear",
-            description = "Wipe the lens and use good lighting so your food is easy to see."
+            title = stringResource(R.string.scantips_clear_title),
+            description = stringResource(R.string.scantips_clear_body)
         )
         TipRow(
             modifier = Modifier.padding(vertical = 20.dp),
             icon = R.drawable.ic_restaurant,
-            title = "Photograph your portion",
-            description = "Capture only what you're about to eat, not the whole table."
+            title = stringResource(R.string.scantips_portion_title),
+            description = stringResource(R.string.scantips_portion_body)
         )
         TipRow(
             modifier = Modifier.padding(vertical = 20.dp),
             icon = R.drawable.ic_warning,
-            title = "AI scans can make mistakes",
-            description = "Treat the result as an estimate and edit it if it looks off."
+            title = stringResource(R.string.scantips_mistakes_title),
+            description = stringResource(R.string.scantips_mistakes_body)
         )
         Spacer(modifier = Modifier.height(20.dp))
         Row(
@@ -108,14 +109,14 @@ private fun ScanTipsContent(onContinue: (dontShowAgain: Boolean) -> Unit) {
             Checkbox(checked = dontShowAgain, onCheckedChange = null)
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "Don't show this again",
+                text = stringResource(R.string.scantips_dont_show),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
         Spacer(modifier = Modifier.height(16.dp))
         Button(onClick = { onContinue(dontShowAgain) }, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-            Text("Got it")
+            Text(stringResource(R.string.common_got_it))
         }
         Spacer(modifier = Modifier.height(24.dp))
     }

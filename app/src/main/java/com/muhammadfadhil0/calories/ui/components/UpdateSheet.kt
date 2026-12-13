@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -230,12 +231,12 @@ private fun AvailableContent(info: UpdateInfo, onUpdate: () -> Unit, onLater: ()
     SheetColumn {
         HeaderIcon(R.drawable.ic_system_update)
         Spacer(modifier = Modifier.height(16.dp))
-        Title("Update available")
+        Title(stringResource(R.string.about_update_available))
         Spacer(modifier = Modifier.height(4.dp))
-        Body("Version ${info.versionName}")
+        Body(stringResource(R.string.update_version, info.versionName))
         if (info.required) {
             Spacer(modifier = Modifier.height(8.dp))
-            Body("This version of Calories is no longer supported. Update to keep using the app.")
+            Body(stringResource(R.string.update_required))
         }
         if (info.notes.isNotBlank()) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -246,7 +247,7 @@ private fun AvailableContent(info: UpdateInfo, onUpdate: () -> Unit, onLater: ()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        "What's new",
+                        stringResource(R.string.update_whats_new),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -261,10 +262,10 @@ private fun AvailableContent(info: UpdateInfo, onUpdate: () -> Unit, onLater: ()
         }
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onUpdate, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-            Text("Update")
+            Text(stringResource(R.string.update_update))
         }
         if (!info.required) {
-            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text("Later") }
+            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_later)) }
         }
     }
 }
@@ -277,19 +278,19 @@ private fun GuideContent(
     onLater: () -> Unit
 ) {
     SheetColumn {
-        Title("Allow Calories to install updates")
+        Title(stringResource(R.string.update_allow_title))
         Spacer(modifier = Modifier.height(8.dp))
-        Body("Android asks once before an app can install updates. Calories only uses this to install its own new versions.")
+        Body(stringResource(R.string.update_allow_body))
         Spacer(modifier = Modifier.height(20.dp))
         SwitchDemo()
         Spacer(modifier = Modifier.height(20.dp))
-        GuideStep(number = 1, text = "Tap Open settings below")
-        GuideStep(number = 2, text = "Turn on Allow from this source")
-        GuideStep(number = 3, text = "Go back to Calories")
+        GuideStep(number = 1, text = stringResource(R.string.update_step_open))
+        GuideStep(number = 2, text = stringResource(R.string.update_step_turn_on))
+        GuideStep(number = 3, text = stringResource(R.string.update_step_back))
         Spacer(modifier = Modifier.height(12.dp))
         // Some ROMs (e.g. Xiaomi) put a countdown warning in front of the switch.
         Text(
-            "Some phones show a security warning first. Calories only installs its own updates from its developer.",
+            stringResource(R.string.update_security_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth()
@@ -302,10 +303,10 @@ private fun GuideContent(
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
-            Text(if (openedSettings) "Open settings again" else "Open settings")
+            Text(stringResource(if (openedSettings) R.string.update_open_settings_again else R.string.update_open_settings))
         }
         if (showLater) {
-            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text("Later") }
+            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_later)) }
         }
     }
 }
@@ -343,7 +344,7 @@ private fun SwitchDemo() {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Allow from this source",
+                    stringResource(R.string.update_allow_from_source),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -398,9 +399,9 @@ private fun AllowedContent() {
         Spacer(modifier = Modifier.height(24.dp))
         HeaderIcon(R.drawable.ic_check)
         Spacer(modifier = Modifier.height(16.dp))
-        Title("Permission allowed")
+        Title(stringResource(R.string.update_permission_allowed))
         Spacer(modifier = Modifier.height(4.dp))
-        Body("Calories can now install its updates.")
+        Body(stringResource(R.string.update_can_install))
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
@@ -410,15 +411,15 @@ private fun DownloadingContent(progress: Float, sizeBytes: Long, showCancel: Boo
     SheetColumn {
         HeaderIcon(R.drawable.ic_system_update)
         Spacer(modifier = Modifier.height(16.dp))
-        Title("Downloading update")
+        Title(stringResource(R.string.update_downloading))
         Spacer(modifier = Modifier.height(20.dp))
         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
         Spacer(modifier = Modifier.height(8.dp))
         val totalMb = sizeBytes / 1_048_576f
-        Body("${(progress * 100).toInt()}%  ·  %.1f of %.1f MB".format(progress * totalMb, totalMb))
+        Body(stringResource(R.string.update_progress, (progress * 100).toInt(), progress * totalMb, totalMb))
         Spacer(modifier = Modifier.height(16.dp))
         if (showCancel) {
-            TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.common_cancel)) }
         }
     }
 }
@@ -428,12 +429,12 @@ private fun InstallContent(info: UpdateInfo, onInstall: () -> Unit) {
     SheetColumn {
         HeaderIcon(R.drawable.ic_check)
         Spacer(modifier = Modifier.height(16.dp))
-        Title("Ready to install")
+        Title(stringResource(R.string.update_ready))
         Spacer(modifier = Modifier.height(4.dp))
-        Body("Confirm the install to finish updating to version ${info.versionName}. Your meals and settings stay.")
+        Body(stringResource(R.string.update_ready_body, info.versionName))
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onInstall, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-            Text("Install")
+            Text(stringResource(R.string.update_install))
         }
     }
 }
@@ -443,15 +444,15 @@ private fun FailedContent(showLater: Boolean, onRetry: () -> Unit, onLater: () -
     SheetColumn {
         HeaderIcon(R.drawable.ic_warning)
         Spacer(modifier = Modifier.height(16.dp))
-        Title("Download failed")
+        Title(stringResource(R.string.update_download_failed))
         Spacer(modifier = Modifier.height(4.dp))
-        Body("Check your connection and try again.")
+        Body(stringResource(R.string.update_check_connection))
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-            Text("Try again")
+            Text(stringResource(R.string.common_try_again))
         }
         if (showLater) {
-            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text("Later") }
+            TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.update_later)) }
         }
     }
 }

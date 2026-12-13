@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="meal_edit_title">Edit meal</string>
+    <string name="meal_photo_open_failed">Couldn\'t open this photo</string>
+    <string name="common_saving">Saving…</string>
+    <string name="meal_enter_name">Enter a name</string>
+    <string name="meal_calories">Calories</string>
+    <string name="meal_kcal_from_items">Total of the breakdown below</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
+    <string name="meal_type">Meal</string>
+    <string name="meal_breakdown">Breakdown</string>
+    <string name="meal_item">Item</string>
+    <string name="meal_item_lower">item</string>
+    <string name="meal_remove_item">Remove %1$s</string>
+    <string name="meal_item_weight">Weight</string>
+    <string name="meal_add_item">Add item</string>
+    <string name="meal_delete_title">Delete this meal?</string>
+    <string name="meal_delete_body">%1$s and its photo will be removed. This can\'t be undone.</string>
+    <string name="common_delete">Delete</string>
+    <string name="meal_estimates_warning">Calories are estimates</string>
+    <string name="meal_no_breakdown">No breakdown recorded for this meal.</string>
+    <string name="meal_todays_meals">Today\'s meals</string>
+    <string name="meal_no_food_logged">No food logged</string>
+    <string name="photo_allow_camera">Allow camera access to take a photo</string>
+    <string name="photo_meal">Meal photo</string>
+    <string name="photo_change">Change photo</string>
+    <string name="photo_add">Add photo</string>
+    <string name="photo_take">Take photo</string>
+    <string name="photo_gallery">Choose from gallery</string>
+</resources>

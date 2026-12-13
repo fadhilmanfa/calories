@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -75,7 +77,7 @@ fun WeightCard(
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Weight", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.body_weight), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                         // Same red dot as the Home tab, so it's clear which card it points to.
                         if (due) {
                             Spacer(Modifier.width(6.dp))
@@ -119,24 +121,24 @@ fun WeightCard(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Time to weigh in",
+                                stringResource(R.string.weight_time_to_weigh_in),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = latest?.let { "Last weigh-in ${daysAgo(it.measuredAt, now)}." }
-                                    ?: "Log your weight to start tracking.",
+                                text = latest?.let { stringResource(R.string.weight_last_weigh_in, daysAgo(it.measuredAt, now)) }
+                                    ?: stringResource(R.string.weight_log_to_start),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
                         Spacer(Modifier.width(8.dp))
-                        Button(onClick = onLog, shape = CircleShape) { Text("Log") }
+                        Button(onClick = onLog, shape = CircleShape) { Text(stringResource(R.string.weight_log)) }
                     }
                 }
             } else {
                 FilledTonalButton(onClick = onLog, modifier = Modifier.fillMaxWidth(), shape = CircleShape) {
-                    Text("Log weight")
+                    Text(stringResource(R.string.home_log_weight))
                 }
             }
         }
@@ -161,7 +163,7 @@ fun WeightProgress(
         if (first == null || latest == null) {
             WeightTile(Modifier.fillMaxWidth()) {
                 Text(
-                    "No weigh-ins yet. Log your weight from Home.",
+                    stringResource(R.string.weight_none_log_from_home),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -170,20 +172,20 @@ fun WeightProgress(
         }
         // IntrinsicSize.Min + fillMaxHeight keeps each row's cards the same height.
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            WeightStatCard("Start", plainKg(first.weightKg), Modifier.weight(1f))
-            WeightStatCard("Now", plainKg(latest.weightKg), Modifier.weight(1f))
-            WeightStatCard("Target", targetKg?.let(::plainKg) ?: "–", Modifier.weight(1f))
+            WeightStatCard(stringResource(R.string.weight_start), plainKg(first.weightKg), Modifier.weight(1f))
+            WeightStatCard(stringResource(R.string.weight_now), plainKg(latest.weightKg), Modifier.weight(1f))
+            WeightStatCard(stringResource(R.string.weight_target), targetKg?.let(::plainKg) ?: "–", Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val change = ((latest.weightKg - first.weightKg) * 10).roundToInt() / 10.0
             val sign = if (change > 0) "+" else if (change < 0) "−" else "±"
             val since = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(first.measuredAt))
-            WeightStatCard("Since $since", "$sign${plainKg(abs(change))}", Modifier.weight(1f))
+            WeightStatCard(stringResource(R.string.weight_since, since), "$sign${plainKg(abs(change))}", Modifier.weight(1f))
             val left = targetKg?.let { (abs(it - latest.weightKg) * 10).roundToInt() / 10.0 }
             when {
-                left == null -> WeightStatCard("To go", "–", Modifier.weight(1f))
-                left < 0.5 -> WeightStatCard("Target reached", "0", Modifier.weight(1f))
-                else -> WeightStatCard("To go", plainKg(left), Modifier.weight(1f))
+                left == null -> WeightStatCard(stringResource(R.string.weight_to_go), "–", Modifier.weight(1f))
+                left < 0.5 -> WeightStatCard(stringResource(R.string.weight_target_reached), "0", Modifier.weight(1f))
+                else -> WeightStatCard(stringResource(R.string.weight_to_go), plainKg(left), Modifier.weight(1f))
             }
         }
         WeightTile(Modifier.fillMaxWidth()) {
@@ -192,7 +194,7 @@ fun WeightProgress(
                 ChartLegend(showTarget = targetKg != null, showPlan = paceKgPerWeek > 0 && targetKg != null)
             } else {
                 Text(
-                    "Your chart appears after your second weigh-in.",
+                    stringResource(R.string.weight_chart_after_second),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -253,8 +255,8 @@ private fun WeightChart(entries: List<WeightEntry>, targetKg: Double?, paceKgPer
     val pad = max(0.5, (values.max() - values.min()) * 0.1)
     val low = values.min() - pad
     val high = values.max() + pad
-    val description = "Weight chart from ${plainKg(first.weightKg)} to ${plainKg(entries.last().weightKg)} kg" +
-        (targetKg?.let { ", target ${plainKg(it)} kg" } ?: "")
+    val description = stringResource(R.string.weight_chart_description, plainKg(first.weightKg), plainKg(entries.last().weightKg)) +
+        (targetKg?.let { stringResource(R.string.weight_chart_description_target, plainKg(it)) } ?: "")
 
     Canvas(
         Modifier
@@ -294,9 +296,9 @@ private fun WeightChart(entries: List<WeightEntry>, targetKg: Double?, paceKgPer
 @Composable
 private fun ChartLegend(showTarget: Boolean, showPlan: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        LegendItem("Your weight", MaterialTheme.colorScheme.primary, LineStyle.Solid)
-        if (showTarget) LegendItem("Target", MaterialTheme.colorScheme.tertiary, LineStyle.Dashed)
-        if (showPlan) LegendItem("Your plan", MaterialTheme.colorScheme.onSurfaceVariant, LineStyle.Dotted)
+        LegendItem(stringResource(R.string.weight_your_weight), MaterialTheme.colorScheme.primary, LineStyle.Solid)
+        if (showTarget) LegendItem(stringResource(R.string.weight_target), MaterialTheme.colorScheme.tertiary, LineStyle.Dashed)
+        if (showPlan) LegendItem(stringResource(R.string.weight_your_plan), MaterialTheme.colorScheme.onSurfaceVariant, LineStyle.Dotted)
     }
 }
 
@@ -325,19 +327,21 @@ private fun LegendItem(label: String, color: androidx.compose.ui.graphics.Color,
 }
 
 /** Kg left to the target; the change since the first weigh-in is already visible in the chart. */
+@Composable
 private fun summary(entries: List<WeightEntry>, targetKg: Double?): String {
-    val latest = entries.lastOrNull() ?: return "No weigh-ins yet"
-    if (targetKg == null) return "Set a target weight in Body & goal"
+    val latest = entries.lastOrNull() ?: return stringResource(R.string.weight_none)
+    if (targetKg == null) return stringResource(R.string.weight_set_target)
     val left = (abs(targetKg - latest.weightKg) * 10).roundToInt() / 10.0
-    return if (left < 0.5) "Target reached" else "${plainKg(left)} kg to go"
+    return if (left < 0.5) stringResource(R.string.weight_target_reached) else stringResource(R.string.weight_kg_to_go, plainKg(left))
 }
 
+@Composable
 private fun daysAgo(at: Long, now: Long): String {
     val days = TimeUnit.MILLISECONDS.toDays(now - at)
     return when (days) {
-        0L -> "today"
-        1L -> "yesterday"
-        else -> "$days days ago"
+        0L -> stringResource(R.string.weight_today)
+        1L -> stringResource(R.string.weight_yesterday)
+        else -> pluralStringResource(R.plurals.weight_days_ago, days.toInt(), days.toInt())
     }
 }
 

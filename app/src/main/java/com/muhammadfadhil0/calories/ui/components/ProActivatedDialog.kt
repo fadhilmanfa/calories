@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,17 +46,17 @@ private fun ProActivatedAlert(confirmed: ProActivated, onDismiss: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text(if (confirmed.extended) "Pro extended" else "You're Pro now") },
+        title = { Text(stringResource(if (confirmed.extended) R.string.pro_extended_title else R.string.pro_now_title)) },
         text = {
             Text(
                 when {
-                    until == null -> "Your voucher was applied and Pro is active."
-                    confirmed.extended -> "Your voucher added more Pro days. Pro is now active until $until."
-                    else -> "Your voucher was applied. Pro is active until $until."
+                    until == null -> stringResource(R.string.pro_voucher_applied)
+                    confirmed.extended -> stringResource(R.string.pro_voucher_extended_until, until)
+                    else -> stringResource(R.string.pro_voucher_applied_until, until)
                 }
             )
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_got_it)) } }
     )
 }
 

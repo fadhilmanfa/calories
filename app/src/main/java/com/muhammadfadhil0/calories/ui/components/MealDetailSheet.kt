@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,8 +70,8 @@ fun MealDetailSheet(entry: FoodEntry, onDismiss: () -> Unit, onEdit: () -> Unit)
 
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete this meal?") },
-        text = { Text("${entry.name} and its photo will be removed. This can't be undone.") },
+        title = { Text(stringResource(R.string.meal_delete_title)) },
+        text = { Text(stringResource(R.string.meal_delete_body, entry.name)) },
         confirmButton = {
             TextButton(onClick = {
                 confirmDelete = false
@@ -78,9 +79,9 @@ fun MealDetailSheet(entry: FoodEntry, onDismiss: () -> Unit, onEdit: () -> Unit)
                     deleteEntry(context, entry)
                     onDismiss()
                 }
-            }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
         },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.common_cancel)) } }
     )
 
     ModalBottomSheet(
@@ -152,7 +153,7 @@ private fun MealDetailBody(
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "Calories are estimates",
+                text = stringResource(R.string.meal_estimates_warning),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -160,18 +161,18 @@ private fun MealDetailBody(
     }
     Spacer(modifier = Modifier.height(16.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Macro("Protein", analysis.proteinG)
-        Macro("Carbs", analysis.carbsG)
-        Macro("Fat", analysis.fatG)
+        Macro(stringResource(R.string.macro_protein), analysis.proteinG)
+        Macro(stringResource(R.string.macro_carbs), analysis.carbsG)
+        Macro(stringResource(R.string.macro_fat), analysis.fatG)
     }
     Spacer(modifier = Modifier.height(16.dp))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Spacer(modifier = Modifier.height(12.dp))
-    Text("Breakdown", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    Text(stringResource(R.string.meal_breakdown), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     // Scans saved before the breakdown was stored have no items.
     if (analysis.items.isEmpty()) {
         Text(
-            text = "No breakdown recorded for this meal.",
+            text = stringResource(R.string.meal_no_breakdown),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(vertical = 6.dp)
@@ -195,7 +196,7 @@ private fun MealDetailBody(
     Spacer(modifier = Modifier.height(12.dp))
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Button(modifier = Modifier.weight(1f), onClick = onEdit, shape = CircleShape) {
-            Text("Edit")
+            Text(stringResource(R.string.common_edit))
         }
         Button(
             modifier = Modifier.weight(1f),
@@ -206,7 +207,7 @@ private fun MealDetailBody(
                 contentColor = MaterialTheme.colorScheme.onErrorContainer
             )
         ) {
-            Text("Delete")
+            Text(stringResource(R.string.common_delete))
         }
     }
 }

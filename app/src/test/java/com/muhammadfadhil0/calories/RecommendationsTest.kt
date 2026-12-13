@@ -1,6 +1,7 @@
 package com.muhammadfadhil0.calories
 
 import com.muhammadfadhil0.calories.data.FoodEntry
+import com.muhammadfadhil0.calories.data.Tip
 import com.muhammadfadhil0.calories.data.recommendationsFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,29 +21,29 @@ class RecommendationsTest {
 
     @Test
     fun emptyDay_asksToLogAMeal() {
-        assertEquals(listOf("Nothing logged yet. Scan a meal to get insights."), recommendationsFor(emptyList(), 2000))
+        assertEquals(listOf(Tip(R.string.tip_day_empty)), recommendationsFor(emptyList(), 2000))
     }
 
     @Test
     fun balancedDay_getsPraise() {
-        assertEquals(listOf("Nicely balanced day. Keep it up!"), recommendationsFor(balancedDay, 2000))
+        assertEquals(listOf(Tip(R.string.tip_day_balanced)), recommendationsFor(balancedDay, 2000))
     }
 
     @Test
     fun overGoal_saysByHowMuch() {
         val tips = recommendationsFor(balancedDay, 1500)
-        assertTrue(tips.any { it.startsWith("You're 300 kcal over your goal") })
+        assertTrue(Tip(R.string.tip_day_over, listOf(300)) in tips)
     }
 
     @Test
     fun lowProtein_isFlagged() {
         val tips = recommendationsFor(listOf(entry("Breakfast", 1500, 10, 300, 20)), 2000)
-        assertTrue(tips.any { it.startsWith("Protein is low") })
+        assertTrue(tips.any { it.res == R.string.tip_day_protein_low })
     }
 
     @Test
     fun missingBreakfast_isFlagged() {
         val tips = recommendationsFor(balancedDay.drop(1), 2000)
-        assertTrue(tips.any { it.startsWith("No breakfast logged") })
+        assertTrue(tips.any { it.res == R.string.tip_day_no_breakfast })
     }
 }

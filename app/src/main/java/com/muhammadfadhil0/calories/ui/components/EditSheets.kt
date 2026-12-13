@@ -1,5 +1,8 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -106,7 +109,7 @@ fun NumberSheet(title: String, value: String, unit: String, onSave: (String) -> 
             singleLine = true,
             suffix = { Text(unit) },
             isError = !valid,
-            supportingText = if (valid) null else { { Text("Enter a number above 0") } },
+            supportingText = if (valid) null else { { Text(stringResource(R.string.edit_number_above_zero)) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
         Button(
@@ -114,7 +117,7 @@ fun NumberSheet(title: String, value: String, unit: String, onSave: (String) -> 
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
@@ -155,12 +158,20 @@ fun TextSheet(
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
 @Composable
-fun ChoiceSheet(title: String, value: String, options: List<String>, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+fun ChoiceSheet(
+    title: String,
+    value: String,
+    options: List<String>,
+    onSave: (String) -> Unit,
+    onDismiss: () -> Unit,
+    // Stored values stay English; this turns one into the text shown.
+    label: @Composable (String) -> String = { it }
+) {
     EditSheet(title, onDismiss) { close ->
         Column(Modifier.selectableGroup()) {
             options.forEach { option ->
@@ -173,7 +184,7 @@ fun ChoiceSheet(title: String, value: String, options: List<String>, onSave: (St
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     RadioButton(selected = option == value, onClick = null)
-                    Text(text = option, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = label(option), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -208,12 +219,12 @@ fun TimeRangeSheet(title: String, start: Int, end: Int, onSave: (start: Int, end
                 selected = !editingEnd,
                 onClick = { editingEnd = false },
                 shape = SegmentedButtonDefaults.itemShape(0, 2)
-            ) { Text("From ${formatTimeOfDay(context, startMinutes)}") }
+            ) { Text(stringResource(R.string.edit_time_from, formatTimeOfDay(context, startMinutes))) }
             SegmentedButton(
                 selected = editingEnd,
                 onClick = { editingEnd = true },
                 shape = SegmentedButtonDefaults.itemShape(1, 2)
-            ) { Text("Until ${formatTimeOfDay(context, endMinutes)}") }
+            ) { Text(stringResource(R.string.edit_time_until, formatTimeOfDay(context, endMinutes))) }
         }
         TimePicker(
             state = if (editingEnd) endState else startState,
@@ -221,7 +232,7 @@ fun TimeRangeSheet(title: String, start: Int, end: Int, onSave: (start: Int, end
         )
         if (!valid) {
             Text(
-                text = "Start and end can't be the same time",
+                text = stringResource(R.string.edit_time_same),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error
             )
@@ -231,7 +242,7 @@ fun TimeRangeSheet(title: String, start: Int, end: Int, onSave: (start: Int, end
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
@@ -266,7 +277,7 @@ fun DecimalSheet(
             suffix = { Text(unit) },
             isError = text.isNotEmpty() && !valid,
             supportingText = when {
-                text.isNotEmpty() && !valid -> { { Text("Enter a number from ${range.start.toInt()} to ${range.endInclusive.toInt()}") } }
+                text.isNotEmpty() && !valid -> { { Text(stringResource(R.string.edit_number_range, range.start.toInt(), range.endInclusive.toInt())) } }
                 hint != null -> { { Text(hint) } }
                 else -> null
             },
@@ -277,7 +288,7 @@ fun DecimalSheet(
             enabled = valid,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
@@ -296,7 +307,7 @@ fun BirthDateSheet(value: String, onSave: (String) -> Unit, onDismiss: () -> Uni
                 utcTimeMillis <= today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
         }
     )
-    EditSheet("Birthday", onDismiss) { close ->
+    EditSheet(stringResource(R.string.edit_birthday), onDismiss) { close ->
         DatePicker(state = state, title = null, headline = null, showModeToggle = true)
         Button(
             onClick = {
@@ -308,7 +319,7 @@ fun BirthDateSheet(value: String, onSave: (String) -> Unit, onDismiss: () -> Uni
             enabled = state.selectedDateMillis != null,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
@@ -324,15 +335,16 @@ fun TimeSheet(title: String, minutes: Int, onSave: (Int) -> Unit, onDismiss: () 
             onClick = { onSave(state.hour * 60 + state.minute); close() },
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text("Save") }
+        ) { Text(stringResource(R.string.common_save)) }
     }
 }
 
 /** "12 Mar 1999 · 27 years", or [empty] when there's no date. */
-fun formatBirthDate(iso: String, age: Int?, empty: String = "Not set"): String {
+@Composable
+fun formatBirthDate(iso: String, age: Int?, empty: String = stringResource(R.string.common_not_set)): String {
     val date = runCatching { LocalDate.parse(iso) }.getOrNull() ?: return empty
     val text = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    return if (age != null) "$text · $age years" else text
+    return if (age != null) "$text · ${pluralStringResource(R.plurals.age_years, age, age)}" else text
 }
 
 @Preview(showBackground = true)

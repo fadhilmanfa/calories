@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.pages
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -87,7 +89,7 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
                 action()
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                message = authErrorText(e)
+                message = authErrorText(context, e)
             }
             busy = false
         }
@@ -118,13 +120,13 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = if (codeSent) "Enter the code" else "Reset your password",
+            text = stringResource(if (codeSent) R.string.forgot_enter_code_title else R.string.forgot_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
         Text(
-            text = if (codeSent) "Enter the code we sent to ${email.trim()}."
-            else "Enter the email for your account. We'll send you a code to set a new password.",
+            text = if (codeSent) stringResource(R.string.forgot_code_sent_to, email.trim())
+            else stringResource(R.string.forgot_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -134,7 +136,7 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
-                label = { Text("Email") },
+                label = { Text(stringResource(R.string.login_email)) },
                 singleLine = true,
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done),
@@ -147,14 +149,14 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 if (busy && !inPreview) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Send code")
+                else Text(stringResource(R.string.forgot_send_code))
             }
         } else {
             val codeValid = code.length in CODE_LENGTHS
             OutlinedTextField(
                 value = code,
                 onValueChange = { input -> code = input.filter(Char::isDigit).take(CODE_LENGTHS.last) },
-                label = { Text("Verification code") },
+                label = { Text(stringResource(R.string.forgot_verification_code)) },
                 singleLine = true,
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
@@ -167,7 +169,7 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
                 modifier = Modifier.fillMaxWidth().height(48.dp)
             ) {
                 if (busy && !inPreview) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Next")
+                else Text(stringResource(R.string.common_next))
             }
         }
 
@@ -177,14 +179,14 @@ fun ForgotPassword(modifier: Modifier = Modifier, initialEmail: String = "", onB
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text("Back to sign in")
+            Text(stringResource(R.string.back_to_sign_in))
         }
         if (codeSent) OutlinedButton(
             onClick = { showHelp = true },
             enabled = !busy,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text("Didn't get the code?")
+            Text(stringResource(R.string.forgot_no_code))
         }
     }
 }
@@ -227,17 +229,17 @@ private fun NoCodeBody(email: String, resendIn: Int, onResend: () -> Unit, onCha
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Didn't get the code?",
+            text = stringResource(R.string.forgot_no_code),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
         // Supabase never says whether an email has an account (stops email enumeration), so neither do we.
-        Reason("Not registered", "We only send a code if $email has an account. For your security, we can't tell you whether it does.")
-        Reason("Typo", "Check that the email address is spelled correctly.")
-        Reason("Spam folder", "Look in your spam or promotions folder.")
-        Reason("Delay", "Emails can take a minute or two to arrive.")
+        Reason(stringResource(R.string.forgot_reason_not_registered), stringResource(R.string.forgot_reason_not_registered_detail, email))
+        Reason(stringResource(R.string.forgot_reason_typo), stringResource(R.string.forgot_reason_typo_detail))
+        Reason(stringResource(R.string.forgot_reason_spam), stringResource(R.string.forgot_reason_spam_detail))
+        Reason(stringResource(R.string.forgot_reason_delay), stringResource(R.string.forgot_reason_delay_detail))
         Spacer(Modifier.height(4.dp))
         Button(
             onClick = onResend,
@@ -245,14 +247,14 @@ private fun NoCodeBody(email: String, resendIn: Int, onResend: () -> Unit, onCha
             shape = CircleShape,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text(if (resendIn > 0) "Resend in ${resendIn}s" else "Resend code")
+            Text(if (resendIn > 0) stringResource(R.string.forgot_resend_in, resendIn) else stringResource(R.string.forgot_resend))
         }
         OutlinedButton(
             onClick = onChangeEmail,
             shape = CircleShape,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
-            Text("Change email")
+            Text(stringResource(R.string.forgot_change_email))
         }
     }
 }

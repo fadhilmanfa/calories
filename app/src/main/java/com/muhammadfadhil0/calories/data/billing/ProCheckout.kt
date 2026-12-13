@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.data.billing
 
+import com.muhammadfadhil0.calories.R
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -27,16 +28,16 @@ class CheckoutException(message: String) : Exception(message)
 object ProCheckout {
     /** Opens the Midtrans payment page for one Pro period. */
     suspend fun start(context: Context) {
-        val url = createPaymentPage()
+        val url = createPaymentPage(context)
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
-            throw CheckoutException("No browser found to open the payment page.")
+            throw CheckoutException(context.getString(R.string.checkout_no_browser))
         }
     }
 
-    private suspend fun createPaymentPage(): String = withContext(Dispatchers.IO) {
-        val token = supabase.auth.currentAccessTokenOrNull() ?: throw CheckoutException("Sign in to buy Pro.")
+    private suspend fun createPaymentPage(context: Context): String = withContext(Dispatchers.IO) {
+        val token = supabase.auth.currentAccessTokenOrNull() ?: throw CheckoutException(context.getString(R.string.checkout_sign_in))
         val connection = URL(BuildConfig.SUPABASE_URL.trimEnd('/') + "/functions/v1/midtrans-checkout")
             .openConnection() as HttpURLConnection
         try {
@@ -53,11 +54,11 @@ object ProCheckout {
             val json = runCatching { JSONObject(body) }.getOrNull()
             val url = json?.optString("redirect_url").orEmpty()
             if (code !in 200..299 || url.isEmpty()) {
-                throw CheckoutException(json?.optString("error")?.ifEmpty { null } ?: "Could not start the payment. Try again.")
+                throw CheckoutException(json?.optString("error")?.ifEmpty { null } ?: context.getString(R.string.checkout_failed))
             }
             url
         } catch (e: IOException) {
-            throw CheckoutException("No connection. Check your internet and try again.")
+            throw CheckoutException(context.getString(R.string.error_no_connection))
         } finally {
             connection.disconnect()
         }

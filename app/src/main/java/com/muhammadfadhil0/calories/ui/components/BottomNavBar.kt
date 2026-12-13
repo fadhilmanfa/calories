@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
+import androidx.annotation.StringRes
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
@@ -43,12 +45,12 @@ import com.muhammadfadhil0.calories.R
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 
 enum class AppDestination(
-    val label: String,
+    @get:StringRes val label: Int,
     @get:DrawableRes val icon: Int,
     @get:DrawableRes val selectedIcon: Int
 ) {
-    HOME("Home", R.drawable.ic_home, R.drawable.ic_home_filled),
-    PROFILE("Profile", R.drawable.ic_person_outline, R.drawable.ic_person_filled)
+    HOME(R.string.nav_home, R.drawable.ic_home, R.drawable.ic_home_filled),
+    PROFILE(R.string.nav_profile, R.drawable.ic_person_outline, R.drawable.ic_person_filled)
 }
 
 private val AddButtonSize = 72.dp
@@ -95,7 +97,7 @@ fun CaloriesBottomBar(
                         selected = false,
                         onClick = { onAddMenuExpandedChange(!addMenuExpanded) },
                         icon = { Spacer(Modifier.size(24.dp)) },
-                        label = { Text("Add", fontWeight = FontWeight.SemiBold) },
+                        label = { Text(stringResource(R.string.nav_add), fontWeight = FontWeight.SemiBold) },
                         colors = NavigationBarItemDefaults.colors(unselectedTextColor = MaterialTheme.colorScheme.primary)
                     )
 
@@ -137,6 +139,9 @@ private fun AddMenu(
     onManual: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val addMeal = stringResource(R.string.nav_add_meal)
+    val expandedText = stringResource(R.string.nav_expanded)
+    val collapsedText = stringResource(R.string.nav_collapsed)
     FloatingActionButtonMenu(
         expanded = expanded,
         modifier = modifier,
@@ -146,8 +151,8 @@ private fun AddMenu(
                 checked = expanded,
                 onCheckedChange = onExpandedChange,
                 modifier = Modifier.semantics {
-                    contentDescription = "Add meal"
-                    stateDescription = if (expanded) "Expanded" else "Collapsed"
+                    contentDescription = addMeal
+                    stateDescription = if (expanded) expandedText else collapsedText
                 },
                 containerColor = ToggleFloatingActionButtonDefaults.containerColor(
                     initialColor = MaterialTheme.colorScheme.primary,
@@ -177,12 +182,12 @@ private fun AddMenu(
     ) {
         FloatingActionButtonMenuItem(
             onClick = onScan,
-            text = { Text("Scan meal") },
+            text = { Text(stringResource(R.string.nav_scan_meal)) },
             icon = { Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null) }
         )
         FloatingActionButtonMenuItem(
             onClick = onManual,
-            text = { Text("Enter manually") },
+            text = { Text(stringResource(R.string.nav_enter_manually)) },
             icon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) }
         )
     }
@@ -196,12 +201,13 @@ private fun RowScope.DestinationItem(
     badge: Boolean = false
 ) {
     val isSelected = destination == selected
+    val needsAttention = stringResource(R.string.nav_needs_attention)
     NavigationBarItem(
         selected = isSelected,
         onClick = { onSelect(destination) },
         icon = {
             // Small dot (no number): one thing needs attention, the page says what.
-            BadgedBox(badge = { if (badge) Badge(Modifier.semantics { contentDescription = "Needs attention" }) }) {
+            BadgedBox(badge = { if (badge) Badge(Modifier.semantics { contentDescription = needsAttention }) }) {
                 Icon(
                     painter = painterResource(if (isSelected) destination.selectedIcon else destination.icon),
                     contentDescription = null, // the label below already names it
@@ -210,7 +216,7 @@ private fun RowScope.DestinationItem(
                 )
             }
         },
-        label = { Text(destination.label, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) }
+        label = { Text(stringResource(destination.label), fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) }
     )
 }
 

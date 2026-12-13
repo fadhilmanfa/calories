@@ -77,15 +77,18 @@ trap restore EXIT
 sed -i '' -E "s/^( *versionCode = )[0-9]+/\1$NEW_CODE/" "$GRADLE"
 sed -i '' -E "s/^( *versionName = )\"[^\"]+\"/\1\"$NEW_NAME\"/" "$GRADLE"
 
-./gradlew :app:assembleRelease
+rm -f app/build/outputs/apk/release/*.apk
+./gradlew :app:assembleRelease -PnoOpenOutput
 
-APK=app/build/outputs/apk/release/app-release.apk
-[ -f "$APK" ] || die "no signed APK at $APK (check keystore.properties)"
+# Named calories_<versionName>_<ddMMyyyy>.apk by app/build.gradle.kts.
+APK=$(ls app/build/outputs/apk/release/calories_"$NEW_NAME"_*.apk 2>/dev/null | head -1)
+[ -n "$APK" ] && [ -f "$APK" ] || die "no signed APK at $APK (check keystore.properties)"
 SIZE=$(stat -f%z "$APK")
 LIMIT=52428800
 [ "$SIZE" -le "$LIMIT" ] || die "APK is $((SIZE / 1048576)) MB; the releases bucket allows 50 MB"
 SHA=$(shasum -a 256 "$APK" | cut -d' ' -f1)
-OBJECT="calories-$NEW_CODE.apk"
+# Same name as the build output, so the bucket matches what was built.
+OBJECT=$(basename "$APK")
 
 echo "Uploading $OBJECT ($((SIZE / 1048576)) MB)..."
 curl -sS --fail-with-body -X POST "${AUTH[@]}" \

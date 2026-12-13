@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,12 +117,13 @@ private fun VoucherCodeContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Redeem voucher",
+            text = stringResource(R.string.ai_redeem_voucher),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
+        val codeDescription = stringResource(R.string.voucher_code_description, VOUCHER_CODE_LENGTH)
         // One hidden text field drives all boxes, so typing, deleting and pasting work like a normal field.
         BasicTextField(
             value = code,
@@ -140,7 +143,7 @@ private fun VoucherCodeContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focus)
-                .semantics { contentDescription = "Voucher code, $VOUCHER_CODE_LENGTH characters" },
+                .semantics { contentDescription = codeDescription },
             decorationBox = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     repeat(VOUCHER_CODE_LENGTH) { index ->
@@ -168,7 +171,7 @@ private fun VoucherCodeContent(
             }
         )
         Text(
-            text = error ?: "Enter the $VOUCHER_CODE_LENGTH-character code to add Pro days.",
+            text = error ?: stringResource(R.string.voucher_hint, VOUCHER_CODE_LENGTH),
             style = MaterialTheme.typography.bodySmall,
             color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth(),
@@ -179,7 +182,7 @@ private fun VoucherCodeContent(
             enabled = code.length == VOUCHER_CODE_LENGTH && !busy,
             modifier = Modifier.fillMaxWidth(),
             shape = CircleShape
-        ) { Text(if (busy) "Checking…" else "Redeem") }
+        ) { Text(stringResource(if (busy) R.string.about_checking else R.string.voucher_redeem)) }
     }
 }
 

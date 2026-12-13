@@ -45,3 +45,17 @@
 # Java 8 reflection types used by the Anthropic SDK's JSON schema generator; not on every minSdk.
 -dontwarn java.lang.reflect.AnnotatedType
 -dontwarn java.lang.reflect.AnnotatedParameterizedType
+
+# ML Kit creates its registrars by reflection (no-arg constructor). R8 full mode strips that
+# constructor because firebase-components' own rule keeps only the class, so the camera's
+# ImageLabeling.getClient() crashed with a NullPointerException in release builds.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}
+
+# ML Kit creates its registrars by reflection (no-arg constructor). R8 full mode strips that
+# constructor because firebase-components' own rule keeps only the class, so the camera's
+# ImageLabeling.getClient() crashed with a NullPointerException in release builds.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    public <init>();
+}

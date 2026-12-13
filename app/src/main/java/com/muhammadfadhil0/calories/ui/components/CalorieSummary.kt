@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,7 +68,7 @@ fun CalorieSummary(
             )
         }
         Text(
-            text = caption ?: "$remaining remaining",
+            text = caption ?: stringResource(R.string.summary_remaining, remaining),
             modifier = Modifier.offset(y = (-12).dp), // narrows the gap left by the big number's line height
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

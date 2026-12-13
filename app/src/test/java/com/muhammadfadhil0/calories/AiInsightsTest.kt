@@ -87,6 +87,25 @@ class AiInsightsTest {
     }
 
     @Test
+    fun indonesianPromptUsesIndonesianWords() {
+        val prompt = insightPrompt(weekInput(weekEntries), indonesian = true)
+        assertTrue(prompt.contains("Hari ini adalah Kamis, 10 Des 2026."))
+        assertTrue(prompt.contains("Periode: satu minggu, Senin, 7 Des 2026 sampai Minggu, 13 Des 2026"))
+        assertTrue(prompt.contains("Senin, 7 Des 2026: total 1050 kcal"))
+        assertTrue(prompt.contains("- 08:00 Sarapan: Oatmeal, 400 kcal"))
+        assertTrue(prompt.contains("Selasa, 8 Des 2026: tidak ada catatan"))
+        assertTrue(prompt.contains("tingkat aktivitas: Sedang"))
+        assertFalse(prompt.contains("Breakfast"))
+    }
+
+    @Test
+    fun hashDiffersByLanguageButEnglishIsUnchanged() {
+        val base = weekInput(weekEntries)
+        assertNotEquals(insightDataHash(base), insightDataHash(base, indonesian = true))
+        assertEquals(insightDataHash(base), insightDataHash(base, indonesian = false))
+    }
+
+    @Test
     fun parsesAnswerWrappedInCodeFence() {
         val text = """
             Here you go:

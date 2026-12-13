@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,18 +67,15 @@ fun CalorieFormulaSheet(breakdown: CalorieBreakdown?, proteinWeightKg: Double?, 
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = "How your goal is calculated",
+                text = stringResource(R.string.formula_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.fillMaxWidth(),
                 textAlign = TextAlign.Center
             )
             if (breakdown == null) {
-                StepCard(number = null, title = "Some details are missing") {
-                    Paragraph(
-                        "Your daily goal is calculated from your sex, age, height, weight, target weight, activity " +
-                            "and pace. Fill them in and this page will show the full calculation."
-                    )
+                StepCard(number = null, title = stringResource(R.string.formula_missing_title)) {
+                    Paragraph(stringResource(R.string.formula_missing_body))
                 }
             } else {
                 ResultCard(breakdown)
@@ -87,15 +86,12 @@ fun CalorieFormulaSheet(breakdown: CalorieBreakdown?, proteinWeightKg: Double?, 
             if (proteinWeightKg != null && proteinWeightKg > 0) {
                 ProteinStep(proteinWeightKg, breakdown?.activity ?: "Moderate")
             }
-            StepCard(number = null, title = "Good to know") {
-                Bullet("These formulas are estimates. Most people land within about 10% of them.")
-                Bullet(
-                    "Weigh yourself for 2–3 weeks. If your weight isn't moving as planned, adjust your daily goal " +
-                        "by 100–200 kcal."
-                )
-                Bullet("This isn't medical advice. Talk to a doctor if you're pregnant, have a health condition or want to lose weight fast.")
+            StepCard(number = null, title = stringResource(R.string.formula_good_to_know)) {
+                Bullet(stringResource(R.string.formula_note_estimates))
+                Bullet(stringResource(R.string.formula_note_adjust))
+                Bullet(stringResource(R.string.formula_note_medical))
             }
-            Button(onClick = close, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Got it") }
+            Button(onClick = close, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_got_it)) }
         }
     }
 }
@@ -110,7 +106,7 @@ private fun ResultCard(b: CalorieBreakdown) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Text("Your daily goal", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(stringResource(R.string.formula_your_goal), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
         Text(
             "${kcal(b.goal)} kcal",
             style = MaterialTheme.typography.displaySmall,
@@ -122,39 +118,32 @@ private fun ResultCard(b: CalorieBreakdown) {
 
 @Composable
 private fun BmrStep(b: CalorieBreakdown) {
-    StepCard(number = 1, title = "Resting calories (BMR)") {
-        Paragraph(
-            "BMR is the energy your body burns at complete rest, just to keep your heart, lungs and organs running. " +
-                "It's calculated with the Mifflin-St Jeor equation (1990), which dietitians consider the most " +
-                "accurate everyday formula for adults."
-        )
+    StepCard(number = 1, title = stringResource(R.string.formula_bmr_title)) {
+        Paragraph(stringResource(R.string.formula_bmr_body))
         CalcTable {
-            CalcHeader("", "Your data", "× per unit", "kcal")
-            CalcRow("Weight", "${num(b.weightKg)} kg", "× 10", dec(10 * b.weightKg))
-            CalcRow("Height", "${num(b.heightCm)} cm", "× 6.25", dec(6.25 * b.heightCm))
-            CalcRow("Age", "${b.age} yrs", "× −5", dec(-5.0 * b.age))
-            CalcRow("Sex", b.sex, "", signed(sexConstant(b.sex)))
+            CalcHeader("", stringResource(R.string.formula_your_data), stringResource(R.string.formula_per_unit), "kcal")
+            CalcRow(stringResource(R.string.body_weight), "${num(b.weightKg)} kg", "× 10", dec(10 * b.weightKg))
+            CalcRow(stringResource(R.string.body_height), "${num(b.heightCm)} cm", "× 6.25", dec(6.25 * b.heightCm))
+            CalcRow(stringResource(R.string.formula_age), stringResource(R.string.formula_age_years, b.age), "× −5", dec(-5.0 * b.age))
+            CalcRow(stringResource(R.string.body_sex), sexLabel(b.sex), "", signed(sexConstant(b.sex)))
             CalcTotal("BMR", "${kcal(b.bmr.roundToInt())} kcal")
         }
-        Subtitle("What the numbers mean")
-        Bullet("10 kcal for every kg you weigh: more body means more energy to maintain it.")
-        Bullet("6.25 kcal for every cm of height: taller bodies have more tissue to keep running.")
-        Bullet("−5 kcal for every year of age: metabolism slows a little as we get older.")
-        Bullet("+5 for males, −161 for females: on average men carry more muscle, which burns more energy.")
+        Subtitle(stringResource(R.string.formula_numbers_mean))
+        Bullet(stringResource(R.string.formula_bullet_weight))
+        Bullet(stringResource(R.string.formula_bullet_height))
+        Bullet(stringResource(R.string.formula_bullet_age))
+        Bullet(stringResource(R.string.formula_bullet_sex))
     }
 }
 
 @Composable
 private fun ActivityStep(b: CalorieBreakdown) {
-    StepCard(number = 2, title = "Maintenance calories") {
-        Paragraph(
-            "Your BMR is multiplied by an activity factor to include everything you do in a day: walking, work, " +
-                "exercise. The result is how much you can eat to stay at the same weight."
-        )
+    StepCard(number = 2, title = stringResource(R.string.formula_maintenance_title)) {
+        Paragraph(stringResource(R.string.formula_maintenance_body))
         CalcTable {
-            CalcHeader("Activity", "Exercise", "", "Factor")
+            CalcHeader(stringResource(R.string.body_activity), stringResource(R.string.formula_exercise), "", stringResource(R.string.formula_factor))
             ACTIVITY_LEVELS.forEach { (name, description, factor) ->
-                CalcRow(name, description, "", "× $factor", selected = name == b.activity)
+                CalcRow(activityLabel(name), stringResource(description), "", "× $factor", selected = name == b.activity)
             }
         }
         Equation("${kcal(b.bmr.roundToInt())} × ${b.factor}", "${kcal(b.maintenance)} kcal")
@@ -163,25 +152,21 @@ private fun ActivityStep(b: CalorieBreakdown) {
 
 @Composable
 private fun GoalStep(b: CalorieBreakdown) {
-    StepCard(number = 3, title = "Daily goal for your target") {
+    StepCard(number = 3, title = stringResource(R.string.formula_goal_title)) {
         when (b.direction) {
             GoalDirection.Maintain -> {
-                Paragraph("Your target is within 1 kg of your current weight, so your goal is simply your maintenance calories.")
-                Equation("Maintenance", "${kcal(b.maintenance)} kcal")
+                Paragraph(stringResource(R.string.formula_goal_maintain))
+                Equation(stringResource(R.string.formula_maintenance), "${kcal(b.maintenance)} kcal")
             }
             GoalDirection.Lose, GoalDirection.Gain -> {
                 val losing = b.direction == GoalDirection.Lose
-                Paragraph(
-                    "1 kg of body fat holds about 7,700 kcal, so changing 1 kg a week needs about 1,000 kcal a day " +
-                        "(rounded down so it's easy to follow). Your pace decides how much is " +
-                        (if (losing) "taken away from" else "added to") + " your maintenance calories."
-                )
+                Paragraph(stringResource(if (losing) R.string.formula_goal_lose else R.string.formula_goal_gain))
                 val paces = if (losing) PACES else PACES.filter { it.kgPerWeek <= 0.5 }
                 CalcTable {
-                    CalcHeader("Pace", "Per week", "", "Per day")
+                    CalcHeader(stringResource(R.string.formula_pace), stringResource(R.string.formula_per_week), "", stringResource(R.string.formula_per_day))
                     paces.forEach {
                         CalcRow(
-                            it.label, "${num(it.kgPerWeek)} kg", "",
+                            paceLabel(it), "${num(it.kgPerWeek)} kg", "",
                             (if (losing) "−" else "+") + kcal(it.kcalPerDay),
                             selected = it == b.pace
                         )
@@ -191,29 +176,27 @@ private fun GoalStep(b: CalorieBreakdown) {
                 Equation("${kcal(b.maintenance)} $operator ${kcal(abs(b.adjustment))}", "${kcal(b.beforeMinimum)} kcal")
                 if (b.cappedByMinimum) {
                     Paragraph(
-                        "That's below the safe minimum of ${kcal(b.minimum)} kcal for ${b.sex.lowercase()}s. Eating less " +
-                            "than this makes it hard to get enough nutrients, so your goal is held at the minimum and " +
-                            "you'll lose a little more slowly.",
+                        stringResource(
+                            if (b.sex == "Female") R.string.formula_min_female else R.string.formula_min_male,
+                            kcal(b.minimum)
+                        ),
                         color = MaterialTheme.colorScheme.error
                     )
                 }
             }
         }
-        Equation("Daily goal (rounded to 10)", "${kcal(b.goal)} kcal", emphasized = true)
+        Equation(stringResource(R.string.formula_goal_rounded), "${kcal(b.goal)} kcal", emphasized = true)
     }
 }
 
 @Composable
 private fun ProteinStep(weightKg: Double, activity: String) {
-    StepCard(number = null, title = "Protein goal") {
-        Paragraph(
-            "Protein keeps you full and protects your muscle, especially while eating less. Active adults are " +
-                "usually advised 1.2–1.6 g per kg of body weight; the more active you are, the higher in that range."
-        )
+    StepCard(number = null, title = stringResource(R.string.body_protein_goal)) {
+        Paragraph(stringResource(R.string.formula_protein_body))
         CalcTable {
-            CalcHeader("Activity", "", "", "g per kg")
+            CalcHeader(stringResource(R.string.body_activity), "", "", stringResource(R.string.formula_g_per_kg))
             ACTIVITY_LEVELS.forEach { (name, _, _) ->
-                CalcRow(name, "", "", "${proteinPerKg(name)} g", selected = name == activity)
+                CalcRow(activityLabel(name), "", "", "${proteinPerKg(name)} g", selected = name == activity)
             }
         }
         Equation("${num(weightKg)} kg × ${proteinPerKg(activity)} g", "${autoProteinGoal(weightKg, activity)} g", emphasized = true)
@@ -358,9 +341,9 @@ private fun Equation(left: String, result: String, emphasized: Boolean = false) 
 
 // Name, typical exercise, factor; the factors are the standard ones used with BMR formulas.
 private val ACTIVITY_LEVELS = listOf(
-    Triple("Low", "1–3 days a week", 1.375),
-    Triple("Moderate", "3–5 days a week", 1.55),
-    Triple("High", "6–7 days a week", 1.725)
+    Triple("Low", R.string.formula_days_low, 1.375),
+    Triple("Moderate", R.string.formula_days_moderate, 1.55),
+    Triple("High", R.string.formula_days_high, 1.725)
 )
 
 private fun kcal(value: Int) = String.format(Locale.US, "%,d", value)

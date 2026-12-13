@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.data.akun
 
+import com.muhammadfadhil0.calories.R
 import android.content.Context
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
@@ -60,7 +61,7 @@ object AuthRepository {
 
     /** Google account picker via Credential Manager; [activityContext] must be an Activity. */
     suspend fun signInWithGoogle(activityContext: Context) {
-        check(BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty()) { "Google sign-in isn't set up yet" }
+        check(BuildConfig.GOOGLE_WEB_CLIENT_ID.isNotEmpty()) { activityContext.getString(R.string.auth_google_not_set_up) }
         // Google gets the hash; Supabase checks the raw value against it, so a stolen token can't be replayed.
         val rawNonce = UUID.randomUUID().toString()
         val hashedNonce = MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray())
@@ -131,7 +132,7 @@ object AuthRepository {
      * access token, removes photos and rows, then removes the auth user. Local data goes next.
      */
     suspend fun deleteAccount(context: Context) {
-        val token = supabase.auth.currentAccessTokenOrNull() ?: error("You're not signed in.")
+        val token = supabase.auth.currentAccessTokenOrNull() ?: error(context.getString(R.string.auth_not_signed_in))
         val prefs = settingsPrefs(context)
         // Stop queued/running syncs and tell any new worker to stay away until this finishes.
         prefs.edit().putLong(ACCOUNT_DELETING_KEY, System.currentTimeMillis()).apply()
@@ -155,7 +156,7 @@ object AuthRepository {
                     connection.disconnect()
                 }
             }
-            if (response.first !in 200..299) error("Delete failed (${response.first}). Try again later.")
+            if (response.first !in 200..299) error(context.getString(R.string.auth_delete_failed_code, response.first))
         } catch (e: Exception) {
             // The account still exists; let sync run again.
             prefs.edit().remove(ACCOUNT_DELETING_KEY).apply()

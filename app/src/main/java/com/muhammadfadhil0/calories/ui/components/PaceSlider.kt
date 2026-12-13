@@ -1,5 +1,7 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,7 +52,7 @@ fun PaceSlider(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = pace.label,
+                text = paceLabel(pace),
                 style = MaterialTheme.typography.titleMedium,
                 color = if (extreme) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
@@ -66,25 +68,27 @@ fun PaceSlider(
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             options.forEach { option ->
                 val color = if (option == pace) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                Text(text = option.label, style = MaterialTheme.typography.labelSmall, color = color)
+                Text(text = paceLabel(option), style = MaterialTheme.typography.labelSmall, color = color)
             }
         }
         HorizontalDivider(
             color = MaterialTheme.colorScheme.outlineVariant,
             modifier = Modifier.padding(vertical = 8.dp)
         )
-        val verb = if (direction == GoalDirection.Gain) "Gain" else "Lose"
         // When the daily minimum slows the pace, show the real monthly change, not the chosen one.
         val perMonth = estimate?.kgPerWeek?.let { it * 4.3 } ?: pace.kgPerMonth
-        DetailLine("$verb per month", "about ${formatKg(perMonth)} kg")
+        DetailLine(
+            stringResource(if (direction == GoalDirection.Gain) R.string.pace_gain_per_month else R.string.pace_lose_per_month),
+            stringResource(R.string.pace_about_kg, formatKg(perMonth))
+        )
         if (estimate != null) {
-            DetailLine("Duration", formatDuration(estimate.weeks))
-            DetailLine("Goal", "$targetText kg by ${estimate.date.format(DATE_FORMAT)}")
+            DetailLine(stringResource(R.string.pace_duration), formatDuration(estimate.weeks))
+            DetailLine(stringResource(R.string.pace_goal), stringResource(R.string.pace_goal_by, targetText, estimate.date.format(DATE_FORMAT)))
         }
         val warning = when {
             estimate?.cappedByMinimum == true ->
-                "Your daily calories can't go lower safely, so you'd lose about ${formatKg(estimate.kgPerWeek)} kg a week."
-            extreme -> "Hard to keep up and may cost muscle."
+                stringResource(R.string.pace_capped, formatKg(estimate.kgPerWeek))
+            extreme -> stringResource(R.string.pace_extreme_warning)
             else -> null
         }
         warning?.let {
@@ -112,19 +116,21 @@ private fun DetailLine(label: String, value: String) {
 private fun WarningIcon(tint: Color, sizeDp: Int) {
     Icon(
         painter = painterResource(R.drawable.ic_warning),
-        contentDescription = "Warning",
+        contentDescription = stringResource(R.string.common_warning),
         tint = tint,
         modifier = Modifier.size(sizeDp.dp)
     )
 }
 
-private val DATE_FORMAT = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+// Not cached in a val: the format must follow the app language, which can change while the process lives.
+private val DATE_FORMAT get() = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
 
 // Under two months reads better in weeks; past that, months with the weeks in brackets.
+@Composable
 private fun formatDuration(weeks: Int): String {
-    if (weeks < 9) return if (weeks == 1) "about 1 week" else "about $weeks weeks"
+    if (weeks < 9) return pluralStringResource(R.plurals.pace_about_weeks, weeks, weeks)
     val months = (weeks / 4.3 * 2).roundToInt() / 2.0
-    return "about ${formatKg(months)} months ($weeks weeks)"
+    return stringResource(R.string.pace_about_months, formatKg(months), weeks)
 }
 
 // 2.0 -> "2", 1.5 -> "1.5"

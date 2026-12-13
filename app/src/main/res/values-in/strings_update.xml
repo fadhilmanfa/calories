@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_version">Versi %1$s</string>
+    <string name="update_required">Versi Calories ini sudah tidak didukung. Perbarui untuk tetap memakai aplikasi.</string>
+    <string name="update_whats_new">Yang baru</string>
+    <string name="update_update">Perbarui</string>
+    <string name="update_later">Nanti</string>
+    <string name="update_allow_title">Izinkan Calories memasang pembaruan</string>
+    <string name="update_allow_body">Android meminta izin sekali sebelum aplikasi bisa memasang pembaruan. Calories hanya memakainya untuk memasang versi barunya sendiri.</string>
+    <string name="update_step_open">Ketuk Buka setelan di bawah</string>
+    <string name="update_step_turn_on">Aktifkan Izinkan dari sumber ini</string>
+    <string name="update_step_back">Kembali ke Calories</string>
+    <string name="update_security_note">Beberapa HP menampilkan peringatan keamanan dulu. Calories hanya memasang pembaruannya sendiri dari pengembangnya.</string>
+    <string name="update_open_settings_again">Buka setelan lagi</string>
+    <string name="update_open_settings">Buka setelan</string>
+    <string name="update_allow_from_source">Izinkan dari sumber ini</string>
+    <string name="update_permission_allowed">Izin diberikan</string>
+    <string name="update_can_install">Calories sekarang bisa memasang pembaruannya.</string>
+    <string name="update_downloading">Mengunduh pembaruan</string>
+    <string name="update_progress">%1$d%%  ·  %2$.1f dari %3$.1f MB</string>
+    <string name="update_ready">Siap dipasang</string>
+    <string name="update_ready_body">Konfirmasi pemasangan untuk menyelesaikan pembaruan ke versi %1$s. Makanan dan pengaturanmu tetap aman.</string>
+    <string name="update_install">Pasang</string>
+    <string name="update_download_failed">Unduhan gagal</string>
+    <string name="update_check_connection">Periksa koneksi lalu coba lagi.</string>
+</resources>

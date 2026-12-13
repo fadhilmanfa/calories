@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,32 +106,32 @@ fun MealEditFields(draft: MealDraft, onChange: (MealDraft) -> Unit, modifier: Mo
             value = draft.name,
             onValueChange = { onChange(draft.copy(name = it.take(60))) },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.login_name)) },
             singleLine = true,
             isError = !draft.nameValid,
-            supportingText = if (draft.nameValid) null else { { Text("Enter a name") } },
+            supportingText = if (draft.nameValid) null else { { Text(stringResource(R.string.meal_enter_name)) } },
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
         )
 
         NumberField(
-            label = "Calories",
+            label = stringResource(R.string.meal_calories),
             value = if (draft.kcalFromItems) "${draft.kcalValue}" else draft.kcal,
             unit = "kcal",
             onValueChange = { onChange(draft.copy(kcal = it)) },
             enabled = !draft.kcalFromItems,
-            error = if (draft.kcalValid) null else "Enter a number above 0",
-            hint = if (draft.kcalFromItems) "Total of the breakdown below" else null,
+            error = if (draft.kcalValid) null else stringResource(R.string.edit_number_above_zero),
+            hint = if (draft.kcalFromItems) stringResource(R.string.meal_kcal_from_items) else null,
             modifier = Modifier.fillMaxWidth()
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            NumberField("Protein", draft.protein, "g", { onChange(draft.copy(protein = it)) }, Modifier.weight(1f))
-            NumberField("Carbs", draft.carbs, "g", { onChange(draft.copy(carbs = it)) }, Modifier.weight(1f))
-            NumberField("Fat", draft.fat, "g", { onChange(draft.copy(fat = it)) }, Modifier.weight(1f))
+            NumberField(stringResource(R.string.macro_protein), draft.protein, "g", { onChange(draft.copy(protein = it)) }, Modifier.weight(1f))
+            NumberField(stringResource(R.string.macro_carbs), draft.carbs, "g", { onChange(draft.copy(carbs = it)) }, Modifier.weight(1f))
+            NumberField(stringResource(R.string.macro_fat), draft.fat, "g", { onChange(draft.copy(fat = it)) }, Modifier.weight(1f))
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Meal", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.meal_type), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                 MEAL_TYPES.forEachIndexed { i, type ->
                     SegmentedButton(
@@ -141,7 +142,7 @@ fun MealEditFields(draft: MealDraft, onChange: (MealDraft) -> Unit, modifier: Mo
                         icon = {},
                         // Default 12dp side padding leaves too little room for "Breakfast" on a phone.
                         contentPadding = PaddingValues(horizontal = 4.dp),
-                        label = { Text(type, maxLines = 1) }
+                        label = { Text(mealTypeLabel(type), maxLines = 1) }
                     )
                 }
             }
@@ -157,7 +158,7 @@ private fun BreakdownFields(draft: MealDraft, onChange: (MealDraft) -> Unit) {
         onChange(draft.copy(items = draft.items.toMutableList().also { it[index] = item }))
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Breakdown", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.meal_breakdown), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         draft.items.forEachIndexed { index, item ->
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +166,7 @@ private fun BreakdownFields(draft: MealDraft, onChange: (MealDraft) -> Unit) {
                     value = item.name,
                     onValueChange = { setItem(index, item.copy(name = it.take(40))) },
                     modifier = Modifier.weight(1f),
-                    label = { Text("Item") },
+                    label = { Text(stringResource(R.string.meal_item)) },
                     singleLine = true,
                     isError = !item.nameValid,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -177,7 +178,7 @@ private fun BreakdownFields(draft: MealDraft, onChange: (MealDraft) -> Unit) {
                 }) {
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
-                        contentDescription = "Remove ${item.name.ifBlank { "item" }}",
+                        contentDescription = stringResource(R.string.meal_remove_item, item.name.ifBlank { stringResource(R.string.meal_item_lower) }),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(24.dp)
                     )
@@ -185,14 +186,14 @@ private fun BreakdownFields(draft: MealDraft, onChange: (MealDraft) -> Unit) {
             }
             // End padding lines the number fields up with the name field, not the remove button.
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(end = 48.dp)) {
-                NumberField("Weight", item.grams, "g", { setItem(index, item.copy(grams = it)) }, Modifier.weight(1f))
-                NumberField("Calories", item.kcal, "kcal", { setItem(index, item.copy(kcal = it)) }, Modifier.weight(1f))
+                NumberField(stringResource(R.string.meal_item_weight), item.grams, "g", { setItem(index, item.copy(grams = it)) }, Modifier.weight(1f))
+                NumberField(stringResource(R.string.meal_calories), item.kcal, "kcal", { setItem(index, item.copy(kcal = it)) }, Modifier.weight(1f))
             }
         }
         TextButton(onClick = { onChange(draft.copy(items = draft.items + ItemDraft("", "", ""))) }) {
             Icon(painter = painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Add item")
+            Text(stringResource(R.string.meal_add_item))
         }
     }
 }

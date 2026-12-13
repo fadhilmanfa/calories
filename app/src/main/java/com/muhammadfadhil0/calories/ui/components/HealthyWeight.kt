@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.ui.components
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,7 @@ fun HealthyWeightWarning(heightCm: Double?, targetKg: Double?) {
     IconButton(onClick = { open = true }) {
         Icon(
             painter = painterResource(R.drawable.ic_warning),
-            contentDescription = "Target outside healthy weight",
+            contentDescription = stringResource(R.string.healthy_title),
             tint = MaterialTheme.colorScheme.error,
             modifier = Modifier.size(20.dp)
         )
@@ -78,7 +79,7 @@ private fun HealthyWeightSheet(heightCm: Double, targetKg: Double, onDismiss: ()
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             HealthyWeightContent(heightCm, targetKg)
-            Button(onClick = close, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text("Got it") }
+            Button(onClick = close, modifier = Modifier.fillMaxWidth(), shape = CircleShape) { Text(stringResource(R.string.common_got_it)) }
         }
     }
 }
@@ -90,7 +91,7 @@ private fun HealthyWeightContent(heightCm: Double, targetKg: Double, modifier: M
     val under = targetBmi < BMI_HEALTHY_MIN
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            "Target outside healthy weight",
+            stringResource(R.string.healthy_title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth(),
@@ -103,31 +104,28 @@ private fun HealthyWeightContent(heightCm: Double, targetKg: Double, modifier: M
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Line("Your height", "${num(heightCm)} cm")
-            Line("Healthy weight", "${range.first}–${range.last} kg")
+            Line(stringResource(R.string.healthy_your_height), "${num(heightCm)} cm")
+            Line(stringResource(R.string.healthy_weight), "${range.first}–${range.last} kg")
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
-            Line("Your target", "${num(targetKg)} kg", highlight = true)
-            Line("Target BMI", "${one(targetBmi)} · ${if (under) "underweight" else category(targetBmi)}", highlight = true)
+            Line(stringResource(R.string.healthy_your_target), "${num(targetKg)} kg", highlight = true)
+            Line(
+                stringResource(R.string.healthy_target_bmi),
+                "${one(targetBmi)} · ${stringResource(if (under) R.string.healthy_underweight else if (targetBmi < 30) R.string.healthy_overweight else R.string.healthy_obese)}",
+                highlight = true
+            )
         }
         Text(
-            "Healthy weight comes from BMI (body mass index): your weight divided by your height in metres squared. " +
-                "The World Health Organization treats a BMI from ${one(BMI_HEALTHY_MIN)} to just under ${one(BMI_HEALTHY_MAX)} " +
-                "as healthy for adults.",
+            stringResource(R.string.healthy_bmi_explained, one(BMI_HEALTHY_MIN), one(BMI_HEALTHY_MAX)),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            if (under) {
-                "Your target is below this range. Being underweight can mean low energy, weaker bones and a weaker immune system."
-            } else {
-                "Your target is above this range. That's fine as a first step: even losing 5–10% of your weight brings real health benefits."
-            },
+            stringResource(if (under) R.string.healthy_below else R.string.healthy_above),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            "BMI doesn't know how much of your weight is muscle, so it can be off for very muscular people and older adults. " +
-                "You can keep your target; this is only a hint.",
+            stringResource(R.string.healthy_bmi_caveat),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -147,7 +145,6 @@ private fun Line(label: String, value: String, highlight: Boolean = false) {
     }
 }
 
-private fun category(bmi: Double) = if (bmi < 30) "overweight" else "obese"
 
 private fun one(value: Double) = String.format(Locale.US, "%.1f", value)
 

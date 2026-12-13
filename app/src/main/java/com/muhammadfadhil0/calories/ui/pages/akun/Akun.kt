@@ -1,5 +1,9 @@
 package com.muhammadfadhil0.calories.ui.pages.akun
 
+import com.muhammadfadhil0.calories.R
+import androidx.compose.ui.res.stringResource
+import com.muhammadfadhil0.calories.ui.components.displayName
+import com.muhammadfadhil0.calories.ui.components.sexLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,6 +49,7 @@ import kotlin.coroutines.cancellation.CancellationException
 @Composable
 fun Akun(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.dp, bottomPadding: Dp = 0.dp) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val repo = AkunRepository(context)
     val inPreview = LocalInspectionMode.current
     val email = remember { if (inPreview) "you@example.com" else AuthRepository.email.orEmpty() }
@@ -60,29 +66,28 @@ fun Akun(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.d
 
     if (confirmSignOut) AlertDialog(
         onDismissRequest = { confirmSignOut = false },
-        title = { Text("Sign out?") },
+        title = { Text(stringResource(R.string.akun_sign_out_title)) },
         text = {
             Text(
-                "Your meals stay saved to your account. Meals that haven't synced yet, " +
-                    "AI logs and recommendations, and your AI API key will be deleted from this phone."
+                stringResource(R.string.akun_sign_out_body)
             )
         },
         confirmButton = {
             TextButton(onClick = {
                 confirmSignOut = false
                 scope.launch { AuthRepository.signOut(context) }
-            }) { Text("Sign out") }
+            }) { Text(stringResource(R.string.akun_sign_out)) }
         },
-        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.common_cancel)) } }
     )
 
     if (confirmDelete) AlertDialog(
         onDismissRequest = { if (!deleting) confirmDelete = false },
-        title = { Text("Delete account?") },
+        title = { Text(stringResource(R.string.akun_delete_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("This permanently deletes your account, meals, photos and settings from the server. It can't be undone.")
-                Text("Type DELETE to confirm.")
+                Text(stringResource(R.string.akun_delete_body))
+                Text(stringResource(R.string.akun_delete_type))
                 OutlinedTextField(
                     value = deleteText,
                     onValueChange = { deleteText = it },
@@ -112,41 +117,41 @@ fun Akun(onBack: () -> Unit, modifier: Modifier = Modifier, topPadding: Dp = 0.d
                             confirmDelete = false
                         } catch (e: Exception) {
                             if (e is CancellationException) throw e
-                            deleteError = e.message ?: "Delete failed. Try again later."
+                            deleteError = e.message ?: resources.getString(R.string.akun_delete_failed)
                         }
                         deleting = false
                     }
                 }
             ) {
                 if (deleting) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                else Text("Delete account")
+                else Text(stringResource(R.string.akun_delete))
             }
         },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }, enabled = !deleting) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = { confirmDelete = false }, enabled = !deleting) { Text(stringResource(R.string.common_cancel)) } }
     )
 
     if (editing) TextSheet(
-        title = "Name", value = name, placeholder = "Your name", hint = "Shown on your profile.", secret = false,
+        title = stringResource(R.string.login_name), value = name, placeholder = stringResource(R.string.akun_your_name), hint = stringResource(R.string.akun_name_hint), secret = false,
         onSave = { name = it.trim().ifEmpty { "Your name" }; repo.name = name },
         onDismiss = { editing = false },
         isValid = { it.isNotBlank() }
     )
 
-    if (editingSex) ChoiceSheet("Sex", sex, SEXES, { sex = it; repo.sex = it }, { editingSex = false })
+    if (editingSex) ChoiceSheet(stringResource(R.string.body_sex), sex, SEXES, { sex = it; repo.sex = it }, { editingSex = false }, label = { sexLabel(it) })
 
-    SettingsSubPage("Account", onBack, modifier, topPadding, bottomPadding) {
-        Section("Profile") {
-            InfoRow("Name", onClick = { editing = true }) { EditableValue(name) }
-            InfoRow("Email") { Value(email) }
+    SettingsSubPage(stringResource(R.string.akun_title), onBack, modifier, topPadding, bottomPadding) {
+        Section(stringResource(R.string.akun_profile)) {
+            InfoRow(stringResource(R.string.login_name), onClick = { editing = true }) { EditableValue(displayName(name)) }
+            InfoRow(stringResource(R.string.login_email)) { Value(email) }
             // Used by the AI calorie recommendation (Mifflin-St Jeor differs by sex).
-            InfoRow("Sex", onClick = { editingSex = true }) { EditableValue(sex.ifEmpty { "Not set" }) }
+            InfoRow(stringResource(R.string.body_sex), onClick = { editingSex = true }) { EditableValue(if (sex.isEmpty()) stringResource(R.string.common_not_set) else sexLabel(sex)) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         TextButton(onClick = { confirmSignOut = true }) {
-            Text("Sign out", color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.akun_sign_out), color = MaterialTheme.colorScheme.error)
         }
         TextButton(onClick = { deleteText = ""; deleteError = null; confirmDelete = true }) {
-            Text("Delete account", color = MaterialTheme.colorScheme.error)
+            Text(stringResource(R.string.akun_delete), color = MaterialTheme.colorScheme.error)
         }
     }
 }

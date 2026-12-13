@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_log_weight">Log weight</string>
+    <string name="home_log_weight_hint">Weigh yourself in the morning, before eating, for comparable results.</string>
+    <string name="home_back_to_today">Back to today</string>
+    <string name="home_open_analysis">Open your analysis</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_add">Add</string>
+    <string name="nav_add_meal">Add meal</string>
+    <string name="nav_expanded">Expanded</string>
+    <string name="nav_collapsed">Collapsed</string>
+    <string name="nav_scan_meal">Scan meal</string>
+    <string name="nav_enter_manually">Enter manually</string>
+    <string name="nav_needs_attention">Needs attention</string>
+    <string name="summary_remaining">%1$d remaining</string>
+    <plurals name="week_streak">
+        <item quantity="one">%1$d-day streak</item>
+        <item quantity="other">%1$d-day streak</item>
+    </plurals>
+    <string name="chart_empty">Log at least 1 meal to see your chart</string>
+    <string name="chart_nothing_logged">nothing logged</string>
+    <string name="chart_over_goal">over goal</string>
+    <string name="chart_within_goal">within goal</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.muhammadfadhil0.calories.data.notifikasi
 
+import com.muhammadfadhil0.calories.data.tampilan.localizedContext
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -71,11 +72,13 @@ object WeighInReminder {
 
     internal fun post(context: Context) {
         if (!canPost(context)) return
+        // Runs from a worker, where only the application context exists; below Android 13 it needs the language applied.
+        val text = localizedContext(context)
         val manager = context.getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Weigh-in reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "A weekly nudge to log your weight"
+                NotificationChannel(CHANNEL_ID, text.getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = text.getString(R.string.notif_channel_description)
                 }
             )
         }
@@ -87,8 +90,8 @@ object WeighInReminder {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_scale)
-            .setContentTitle("Time to weigh in")
-            .setContentText("Log this week's weight so your daily goal stays accurate.")
+            .setContentTitle(text.getString(R.string.weight_time_to_weigh_in))
+            .setContentText(text.getString(R.string.notif_weigh_in_text))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()
