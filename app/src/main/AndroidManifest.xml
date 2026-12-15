@@ -81,6 +81,18 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/week_widget_info" />
         </receiver>
+        <!-- Home-screen widget: today's protein in a flower shape. -->
+        <receiver
+            android:name=".ui.widget.ProteinWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_protein_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/protein_widget_info" />
+        </receiver>
         <!-- Gives the camera app a place to write the photo for Edit meal → Take photo. -->
         <provider
             android:name="androidx.core.content.FileProvider"

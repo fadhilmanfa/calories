@@ -126,6 +126,9 @@ interface FoodDao {
     @Query("SELECT COALESCE(SUM(kcal), 0) FROM FoodEntry WHERE deleted = 0 AND eatenAt >= :start AND eatenAt < :end")
     suspend fun kcalBetween(start: Long, end: Long): Int
 
+    @Query("SELECT COALESCE(SUM(proteinG), 0) FROM FoodEntry WHERE deleted = 0 AND eatenAt >= :start AND eatenAt < :end")
+    suspend fun proteinBetween(start: Long, end: Long): Int
+
     @Query("SELECT * FROM FoodEntry WHERE pendingSync = 1")
     suspend fun pending(): List<FoodEntry>
 

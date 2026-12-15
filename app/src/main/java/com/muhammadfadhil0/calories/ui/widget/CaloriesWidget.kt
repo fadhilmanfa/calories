@@ -97,6 +97,7 @@ object CaloriesWidgetUpdater {
         val app = context.applicationContext
         runCatching { CaloriesWidget().updateAll(app) }
         runCatching { WeekWidget().updateAll(app) }
+        runCatching { ProteinWidget().updateAll(app) }
         // Only its labels change (language), but it is cheap to redraw with the rest.
         runCatching { QuickAddWidget().updateAll(app) }
     }
