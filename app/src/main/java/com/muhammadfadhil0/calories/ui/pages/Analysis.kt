@@ -106,8 +106,13 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun Analysis(dayStart: Long, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    var range by rememberSaveable { mutableStateOf(AnalysisRange.Day) }
+fun Analysis(
+    dayStart: Long,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialRange: AnalysisRange = AnalysisRange.Day
+) {
+    var range by rememberSaveable { mutableStateOf(initialRange) }
     var anchor by rememberSaveable { mutableLongStateOf(dayStart) }
     val (start, end) = remember(range, anchor) { periodBounds(range, anchor) }
     // Null on every range or period change, so the loader shows instead of the old period's numbers.

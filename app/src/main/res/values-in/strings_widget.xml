@@ -9,4 +9,6 @@
     <string name="widget_quick_description">Scan atau catat makanan dari layar utama</string>
     <string name="widget_quick_scan">Scan</string>
     <string name="widget_quick_manual">Manual</string>
+    <string name="widget_week_label">Minggu ini</string>
+    <string name="widget_week_description">Kalori setiap hari minggu ini</string>
 </resources>

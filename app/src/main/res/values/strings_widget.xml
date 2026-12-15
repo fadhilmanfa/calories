@@ -9,4 +9,6 @@
     <string name="widget_quick_description">Scan or log a meal from the home screen</string>
     <string name="widget_quick_scan">Scan</string>
     <string name="widget_quick_manual">Manual</string>
+    <string name="widget_week_label">This week</string>
+    <string name="widget_week_description">Calories for each day this week</string>
 </resources>

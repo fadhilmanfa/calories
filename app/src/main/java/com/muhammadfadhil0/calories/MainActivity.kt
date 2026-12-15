@@ -38,6 +38,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import com.muhammadfadhil0.calories.data.startOfDay
+import com.muhammadfadhil0.calories.data.AnalysisRange
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -399,6 +402,9 @@ fun CaloriesApp() {
     var addMenuOpen by rememberSaveable { mutableStateOf(false) }
     // Day shown on the Analysis page; null means the page is closed. Not a tab, so it isn't in AppDestination.
     var analysisDate by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Tab Analysis opens on; the week widget asks for Week. Bumping the generation drops the page's saved state.
+    var analysisRange by rememberSaveable { mutableStateOf(AnalysisRange.Day) }
+    var analysisGeneration by rememberSaveable { mutableIntStateOf(0) }
     // Meal being edited; null means the Edit page is closed. Opened from Home's meal sheet.
     var editMealId by rememberSaveable { mutableStateOf<Long?>(null) }
     val page = editMealId?.let { Page.EditMeal(it) } ?: analysisDate?.let { Page.Analysis(it) } ?: Page.Tabs
@@ -414,6 +420,14 @@ fun CaloriesApp() {
         when (action) {
             WidgetAction.SCAN -> auth.requestAi { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true }
             WidgetAction.MANUAL -> showManualSheet = true
+            WidgetAction.WEEK_ANALYSIS -> {
+                editMealId = null
+                // A fresh page state, so it opens on this week even if Analysis was left on another range or date.
+                pageStates.removeState("analysis-$analysisGeneration")
+                analysisGeneration++
+                analysisRange = AnalysisRange.Week
+                analysisDate = startOfDay(System.currentTimeMillis())
+            }
         }
     }
 
@@ -480,9 +494,10 @@ fun CaloriesApp() {
                             )
                         }
                     } else if (shown is Page.Analysis) {
-                        pageStates.SaveableStateProvider("analysis") {
+                        pageStates.SaveableStateProvider("analysis-$analysisGeneration") {
                             Analysis(
                                 dayStart = shown.dayStart,
+                                initialRange = analysisRange,
                                 onBack = { analysisDate = null },
                                 modifier = Modifier
                                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
@@ -496,7 +511,7 @@ fun CaloriesApp() {
                                 name = "Android",
                                 modifier = Modifier.padding(top = innerPadding.calculateTopPadding()),
                                 bottomPadding = innerPadding.calculateBottomPadding(),
-                                onOpenAnalysis = { analysisDate = it },
+                                onOpenAnalysis = { analysisRange = AnalysisRange.Day; analysisDate = it },
                                 onEditMeal = { editMealId = it }
                             )
 

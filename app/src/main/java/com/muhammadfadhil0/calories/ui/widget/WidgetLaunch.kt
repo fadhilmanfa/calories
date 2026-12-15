@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** What a widget tap asked the app to open. */
-enum class WidgetAction { SCAN, MANUAL }
+enum class WidgetAction { SCAN, MANUAL, WEEK_ANALYSIS }
 
 /**
  * Hands a widget tap to the app: MainActivity sets it from the launch intent and CaloriesApp runs it
