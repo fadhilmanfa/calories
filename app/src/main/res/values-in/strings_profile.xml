@@ -26,6 +26,7 @@
     <string name="profile_display_sub">Tema, bahasa, dan satuan</string>
     <string name="about_title">Tentang</string>
     <string name="profile_about_sub">Versi aplikasi dan pembaruan</string>
+    <string name="profile_privacy_sub">Cara datamu dipakai dan dilindungi</string>
     <string name="notif_day">Hari</string>
     <string name="notif_time">Jam</string>
     <string name="notif_weigh_in_reminder">Pengingat timbang</string>
@@ -44,10 +45,10 @@
     <string name="about_check_failed">Gagal mengecek, coba lagi</string>
     <string name="about_checking">Mengecek…</string>
     <string name="about_privacy">Kebijakan privasi</string>
-    <string name="common_open">Buka</string>
     <string name="notif_channel_name">Pengingat timbang</string>
     <string name="notif_channel_description">Pengingat mingguan untuk mencatat beratmu</string>
     <string name="notif_weigh_in_text">Catat berat minggu ini supaya target harianmu tetap akurat.</string>
     <string name="profile_guest_body">Masuk agar datamu aman dan dapat bantuan AI saat mencatat makanan</string>
     <string name="akun_guest_body">Makanan dan pengaturanmu hanya tersimpan di HP ini. Masuk untuk mencadangkannya.</string>
+    <string name="privacy_load_failed">Kebijakan privasi tidak bisa dimuat. Periksa koneksimu, lalu coba lagi.</string>
 </resources>

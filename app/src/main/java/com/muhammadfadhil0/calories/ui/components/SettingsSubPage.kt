@@ -33,6 +33,8 @@ fun SettingsSubPage(
     modifier: Modifier = Modifier,
     topPadding: Dp = 0.dp,
     bottomPadding: Dp = 0.dp,
+    // False for content that fills the page and scrolls itself (a web page), edge to edge.
+    scrollable: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Column(
@@ -51,6 +53,10 @@ fun SettingsSubPage(
                 )
             }
             Text(text = title, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+        }
+        if (!scrollable) {
+            Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp, bottom = bottomPadding), content = content)
+            return@Column
         }
         Column(
             modifier = Modifier

@@ -9,6 +9,13 @@
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F0D13" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon.png">
+<script>
+  // Before the page draws, so an app-chosen theme doesn't flash the system one first.
+  (function () {
+    var theme = new URLSearchParams(location.search).get("theme");
+    if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+  })();
+</script>
 <style>
   /* Same colour roles as the app (CaloriesTheme, Material 3 baseline with its own primary/background). */
   :root {
@@ -23,8 +30,9 @@
     --on-surface-variant: #49454F;
     --outline-variant: #CAC4D0;
   }
+  /* Dark follows the system, unless the app asks for a theme with ?theme=light|dark. */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --primary: #D0BCFF;
       --on-primary: #381E72;
       --primary-container: #4F378B;
@@ -36,6 +44,18 @@
       --on-surface-variant: #CAC4D0;
       --outline-variant: #49454F;
     }
+  }
+  :root[data-theme="dark"] {
+      --primary: #D0BCFF;
+      --on-primary: #381E72;
+      --primary-container: #4F378B;
+      --on-primary-container: #EADDFF;
+      --surface-lowest: #0F0D13;
+      --surface-container: #211F26;
+      --surface-container-high: #2B2930;
+      --on-surface: #E6E0E9;
+      --on-surface-variant: #CAC4D0;
+      --outline-variant: #49454F;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -296,7 +316,8 @@
   <footer>© 2026 Calories</footer>
 </main>
 <script>
-  // ?lang=id (sent by the app in Indonesian) or the browser language picks the version; the buttons switch it.
+  // ?lang=id|en (sent by the app) or the browser language picks the version; the buttons switch it.
+  // ?theme=light|dark (sent by the app) overrides the system colour scheme.
   (function () {
     var params = new URLSearchParams(location.search);
     var fromUrl = params.get("lang");

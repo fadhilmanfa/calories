@@ -26,6 +26,7 @@
     <string name="profile_display_sub">Theme, language and units</string>
     <string name="about_title">About</string>
     <string name="profile_about_sub">App version and updates</string>
+    <string name="profile_privacy_sub">How your data is used and protected</string>
     <string name="notif_day">Day</string>
     <string name="notif_time">Time</string>
     <string name="notif_weigh_in_reminder">Weigh-in reminder</string>
@@ -44,10 +45,10 @@
     <string name="about_check_failed">Couldn\'t check, try again</string>
     <string name="about_checking">Checking…</string>
     <string name="about_privacy">Privacy policy</string>
-    <string name="common_open">Open</string>
     <string name="notif_channel_name">Weigh-in reminders</string>
     <string name="notif_channel_description">A weekly nudge to log your weight</string>
     <string name="notif_weigh_in_text">Log this week\'s weight so your daily goal stays accurate.</string>
     <string name="profile_guest_body">Sign in to keep your data safe and get AI help when logging meals.</string>
     <string name="akun_guest_body">Your meals and settings are saved only on this phone. Sign in to back them up and use AI.</string>
+    <string name="privacy_load_failed">Couldn\'t load the privacy policy. Check your connection and try again.</string>
 </resources>

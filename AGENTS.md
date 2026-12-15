@@ -52,7 +52,7 @@ Semua kode UI ada di `app/src/main/java/com/muhammadfadhil0/calories/`:
 
 ## Kebijakan privasi
 
-- Halaman web statis `docs/privacy/index.html` (EN + ID dalam satu file, `?lang=id|en`), disajikan GitHub Pages dari folder `docs/` di `main`: `https://fadhilmanfa.github.io/calories/privacy/`. Dibuka dari Profile → About (`Tentang.kt`) dengan bahasa app.
+- Halaman web statis `docs/privacy/index.html` (EN + ID dalam satu file, `?lang=id|en`), disajikan GitHub Pages dari folder `docs/` di `main`: `https://fadhilmanfa.github.io/calories/privacy/`. Dibuka di dalam app (WebView, bukan browser) dari menu "Kebijakan privasi" di hub Profile (`ui/pages/tampilan/KebijakanPrivasi.kt`), dengan `?lang=` dan `?theme=` mengikuti app; link lain di halaman dibuka di browser.
 - Gaya mengikuti app (warna `CaloriesTheme`, kartu `Section` 24dp, tanpa web font/skrip pihak ketiga).
 - Setiap perubahan data yang dikirim ke server, penyedia AI, pihak ketiga, atau izin Android baru: perbarui halaman ini (kedua bahasa) dan tanggal "Terakhir diperbarui" di commit yang sama.
 

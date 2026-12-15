@@ -51,11 +51,12 @@ import com.muhammadfadhil0.calories.ui.pages.ai.AiLog
 import com.muhammadfadhil0.calories.ui.pages.akun.Akun
 import com.muhammadfadhil0.calories.ui.pages.notifikasi.Notifikasi
 import com.muhammadfadhil0.calories.ui.pages.tampilan.Tampilan
+import com.muhammadfadhil0.calories.ui.pages.tampilan.KebijakanPrivasi
 import com.muhammadfadhil0.calories.ui.pages.tampilan.Tentang
 import com.muhammadfadhil0.calories.ui.pages.tubuh.Tubuh
 import com.muhammadfadhil0.calories.ui.theme.CaloriesTheme
 
-private enum class ProfileSection { AKUN, TUBUH, NOTIFIKASI, AI, AI_LOG, TAMPILAN, TENTANG }
+private enum class ProfileSection { AKUN, TUBUH, NOTIFIKASI, AI, AI_LOG, TAMPILAN, TENTANG, PRIVASI }
 
 /** Hub like Pixel's Settings: each entry opens its own sub-page (see ui/pages/<sub>/). */
 @Composable
@@ -85,6 +86,7 @@ fun Profile(modifier: Modifier = Modifier, topPadding: Dp = 0.dp, bottomPadding:
             ProfileSection.NOTIFIKASI -> Notifikasi(back, Modifier, topPadding, bottomPadding)
             ProfileSection.TAMPILAN -> Tampilan(back, Modifier, topPadding, bottomPadding)
             ProfileSection.TENTANG -> Tentang(back, Modifier, topPadding, bottomPadding)
+            ProfileSection.PRIVASI -> KebijakanPrivasi(back, Modifier, topPadding, bottomPadding)
             null -> ProfileHub(Modifier, topPadding, bottomPadding) { section = it }
         }
     }
@@ -132,7 +134,8 @@ private fun ProfileHub(modifier: Modifier, topPadding: Dp, bottomPadding: Dp, on
         SettingsGroup(
             listOf(
                 SettingsEntry(R.drawable.ic_palette, stringResource(R.string.display_title), stringResource(R.string.profile_display_sub), SettingsTone.SECONDARY) { onOpen(ProfileSection.TAMPILAN) },
-                SettingsEntry(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.profile_about_sub), SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) }
+                SettingsEntry(R.drawable.ic_info, stringResource(R.string.about_title), stringResource(R.string.profile_about_sub), SettingsTone.NEUTRAL) { onOpen(ProfileSection.TENTANG) },
+                SettingsEntry(R.drawable.ic_lock, stringResource(R.string.about_privacy), stringResource(R.string.profile_privacy_sub), SettingsTone.NEUTRAL) { onOpen(ProfileSection.PRIVASI) }
             )
         )
     }
