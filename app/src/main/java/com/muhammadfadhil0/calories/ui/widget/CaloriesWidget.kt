@@ -96,6 +96,8 @@ object CaloriesWidgetUpdater {
     suspend fun refresh(context: Context) {
         val app = context.applicationContext
         runCatching { CaloriesWidget().updateAll(app) }
+        // Only its labels change (language), but it is cheap to redraw with the rest.
+        runCatching { QuickAddWidget().updateAll(app) }
     }
 
     fun request(context: Context) {

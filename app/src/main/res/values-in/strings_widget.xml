@@ -5,4 +5,8 @@
     <string name="widget_remaining">tersisa</string>
     <string name="widget_unit">kcal</string>
     <string name="widget_remaining_label">Sisa</string>
+    <string name="widget_quick_label">Tambah cepat</string>
+    <string name="widget_quick_description">Scan atau catat makanan dari layar utama</string>
+    <string name="widget_quick_scan">Scan</string>
+    <string name="widget_quick_manual">Manual</string>
 </resources>

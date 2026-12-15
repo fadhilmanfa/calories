@@ -80,6 +80,8 @@ import com.muhammadfadhil0.calories.ui.components.ProActivatedDialog
 import com.muhammadfadhil0.calories.ui.components.CaloriesBottomBar
 import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
 import com.muhammadfadhil0.calories.ui.components.ScanBottomSheet
+import com.muhammadfadhil0.calories.ui.widget.WidgetAction
+import com.muhammadfadhil0.calories.ui.widget.WidgetLaunch
 import com.muhammadfadhil0.calories.ui.components.ScanTipsSheet
 import com.muhammadfadhil0.calories.ui.components.UpdateSheet
 import com.muhammadfadhil0.calories.ui.components.shouldShowScanTips
@@ -109,6 +111,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Password-reset and confirmation links come back through the app's own scheme (PKCE).
         handleAuthIntent(intent)
+        // A restored activity already handled its launch intent before it was recreated.
+        if (savedInstanceState == null) WidgetLaunch.consumeIntent(intent)
         enableEdgeToEdge()
         setContent {
             val theme by rememberThemeSetting(this)
@@ -138,6 +142,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleAuthIntent(intent)
+        WidgetLaunch.consumeIntent(intent)
     }
 
     /**
@@ -399,6 +404,18 @@ fun CaloriesApp() {
     val page = editMealId?.let { Page.EditMeal(it) } ?: analysisDate?.let { Page.Analysis(it) } ?: Page.Tabs
     // Keeps each page's saved state (e.g. Home's selected date) while another page is on screen.
     val pageStates = rememberSaveableStateHolder()
+
+    // Widget taps take the same paths as the app's own buttons (sign-in and "Before you scan" included).
+    val widgetAction by WidgetLaunch.pending.collectAsState()
+    LaunchedEffect(widgetAction) {
+        val action = widgetAction ?: return@LaunchedEffect
+        WidgetLaunch.clear()
+        addMenuOpen = false
+        when (action) {
+            WidgetAction.SCAN -> auth.requestAi { if (shouldShowScanTips(context)) showScanTips = true else showScanSheet = true }
+            WidgetAction.MANUAL -> showManualSheet = true
+        }
+    }
 
     BackHandler(enabled = analysisDate != null) { analysisDate = null }
     BackHandler(enabled = addMenuOpen) { addMenuOpen = false }

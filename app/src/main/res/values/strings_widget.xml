@@ -5,4 +5,8 @@
     <string name="widget_remaining">remaining</string>
     <string name="widget_unit">kcal</string>
     <string name="widget_remaining_label">Remaining</string>
+    <string name="widget_quick_label">Quick add</string>
+    <string name="widget_quick_description">Scan or log a meal from the home screen</string>
+    <string name="widget_quick_scan">Scan</string>
+    <string name="widget_quick_manual">Manual</string>
 </resources>
