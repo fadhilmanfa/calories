@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import com.muhammadfadhil0.calories.data.settingsPrefs
+import com.muhammadfadhil0.calories.ui.widget.CaloriesWidgetUpdater
 import java.util.Locale
 
 /**
@@ -46,6 +47,7 @@ fun setAppLanguage(activity: Activity, language: AppLanguage) {
     } else {
         activity.recreate()
     }
+    CaloriesWidgetUpdater.request(activity)
 }
 
 /**

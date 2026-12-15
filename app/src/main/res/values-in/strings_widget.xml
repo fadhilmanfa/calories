@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_label">Kalori hari ini</string>
+    <string name="widget_description">Sisa kalori hari ini</string>
+    <string name="widget_remaining">tersisa</string>
+    <string name="widget_unit">kcal</string>
+    <string name="widget_remaining_label">Sisa</string>
+</resources>

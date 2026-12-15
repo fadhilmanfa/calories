@@ -10,6 +10,7 @@ import com.muhammadfadhil0.calories.data.supabase
 import com.muhammadfadhil0.calories.data.tubuh.MealSchedule
 import com.muhammadfadhil0.calories.data.tubuh.PACES
 import com.muhammadfadhil0.calories.data.tubuh.ageOn
+import com.muhammadfadhil0.calories.ui.widget.CaloriesWidgetUpdater
 import io.github.jan.supabase.postgrest.from
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -76,6 +77,7 @@ object ProfileSync {
     fun markDirty(context: Context) {
         settingsPrefs(context).edit().putLong(DIRTY_KEY, System.nanoTime()).apply()
         SyncWorker.request(context)
+        CaloriesWidgetUpdater.request(context)
     }
 
     internal suspend fun sync(context: Context, uid: String) {

@@ -17,6 +17,7 @@ import com.muhammadfadhil0.calories.data.akun.GuestMigration
 import com.muhammadfadhil0.calories.data.notifikasi.WeighInReminder
 import com.muhammadfadhil0.calories.data.settingsPrefs
 import com.muhammadfadhil0.calories.data.supabase
+import com.muhammadfadhil0.calories.ui.widget.CaloriesWidgetUpdater
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -73,6 +74,8 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
 
         // Read by the Profile page; null means the last run had no errors.
         prefs.edit().putString(LAST_SYNC_ERROR, error).apply()
+        // Meals or the daily goal may have come from another phone.
+        CaloriesWidgetUpdater.refresh(context)
         return if (error == null) Result.success() else Result.retry()
     }
 

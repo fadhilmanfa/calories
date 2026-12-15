@@ -19,6 +19,7 @@ import com.muhammadfadhil0.calories.data.sync.WeightSync
 import com.muhammadfadhil0.calories.data.notifikasi.WeighInReminder
 import com.muhammadfadhil0.calories.data.sync.ProfileSync
 import com.muhammadfadhil0.calories.data.sync.SyncWorker
+import com.muhammadfadhil0.calories.ui.widget.CaloriesWidgetUpdater
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Google
@@ -201,6 +202,7 @@ object AuthRepository {
                 listOf("api_key", "provider", "endpoint", "model", "skip_insight_consent").forEach(::remove)
             }.apply()
         }
+        CaloriesWidgetUpdater.refresh(context)
     }
 
     const val PASSWORD_RECOVERY_KEY = "password_recovery_pending"

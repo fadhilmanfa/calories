@@ -24,6 +24,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.muhammadfadhil0.calories.data.sync.SyncWorker
+import com.muhammadfadhil0.calories.ui.widget.CaloriesWidgetUpdater
 import io.github.jan.supabase.storage.storage
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -155,6 +156,7 @@ suspend fun updateEntry(context: Context, entry: FoodEntry, newPhoto: Bitmap? = 
         if (newPhoto != null && oldPhoto.isNotEmpty() && oldPhoto != photoPath) File(oldPhoto).delete()
     }
     SyncWorker.request(context)
+    CaloriesWidgetUpdater.request(context)
 }
 
 /** Saves a meal typed in by hand (no photo); [estimate] carries the quantities the user picked. */
@@ -190,6 +192,7 @@ suspend fun addManualEntry(
         )
     )
     SyncWorker.request(context)
+    CaloriesWidgetUpdater.request(context)
 }
 
 private const val MAX_PHOTO_SIDE = 1080
@@ -274,4 +277,5 @@ suspend fun deleteEntry(context: Context, entry: FoodEntry) {
         if (entry.photoPath.isNotEmpty()) File(entry.photoPath).delete()
     }
     SyncWorker.request(context)
+    CaloriesWidgetUpdater.request(context)
 }
