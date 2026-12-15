@@ -44,6 +44,14 @@ class QuickAddWidget : GlanceAppWidget() {
         val manual = text.getString(R.string.widget_quick_manual)
         provideContent { QuickAddCard(scan, manual) }
     }
+
+    // Widget picker preview (Android 15+): the same two buttons.
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val text = localizedContext(context.applicationContext)
+        val scan = text.getString(R.string.widget_quick_scan)
+        val manual = text.getString(R.string.widget_quick_manual)
+        provideContent { QuickAddCard(scan, manual) }
+    }
 }
 
 class QuickAddWidgetReceiver : GlanceAppWidgetReceiver() {

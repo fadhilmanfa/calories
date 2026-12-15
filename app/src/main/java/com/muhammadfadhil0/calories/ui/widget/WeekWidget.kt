@@ -3,6 +3,7 @@ package com.muhammadfadhil0.calories.ui.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -13,6 +14,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -61,6 +63,8 @@ private data class WeekDay(val letter: String, val kcal: Int, val isToday: Boole
 class WeekWidget : GlanceAppWidget() {
     // Bar heights are in dp, so the composable needs the widget's real size.
     override val sizeMode: SizeMode = SizeMode.Exact
+    // Picker previews have no real size, so render a few and let the launcher pick the closest.
+    override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(DpSize(250.dp, 110.dp), DpSize(330.dp, 180.dp), DpSize(370.dp, 205.dp), DpSize(420.dp, 230.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext
@@ -71,24 +75,35 @@ class WeekWidget : GlanceAppWidget() {
             (0 until 7).map { val start = addDays(monday, it); dao.kcalBetween(start, addDays(start, 1)) } to
                 TubuhRepository(app).dailyGoalKcal
         }
+        val todayIndex = (0 until 7).indexOfFirst { addDays(monday, it) == today }
         // Below Android 13 the app's language isn't applied to a background context automatically.
-        val text = localizedContext(app)
-        val locale = text.resources.configuration.locales[0]
-        val days = (0 until 7).map {
-            val start = addDays(monday, it)
-            WeekDay(
-                letter = DayOfWeek.of(it + 1).getDisplayName(DayStyle.NARROW, locale),
-                kcal = kcal[it],
-                isToday = start == today,
-                isFuture = start > today
-            )
-        }
-        val description = text.getString(R.string.widget_week_label) + ": " +
-            days.withIndex().joinToString { (i, day) -> "${DayOfWeek.of(i + 1).getDisplayName(DayStyle.SHORT, locale)} ${day.kcal}" } +
-            " ${text.getString(R.string.widget_unit)}"
-
+        val (days, description) = weekDays(localizedContext(app), kcal, todayIndex)
         provideContent { WeekCard(days, weekScale(kcal, goal), goal, description) }
     }
+
+    // Widget picker preview (Android 15+): a sample week up to Saturday, one day over the goal.
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val kcal = listOf(1650, 1820, 1590, 1700, 2150, 1240, 0)
+        val (days, description) = weekDays(localizedContext(context.applicationContext), kcal, todayIndex = 5)
+        provideContent { WeekCard(days, weekScale(kcal, 2000), 2000, description) }
+    }
+}
+
+/** Monday-first days with localized letters, plus a spoken summary for screen readers. */
+private fun weekDays(text: Context, kcal: List<Int>, todayIndex: Int): Pair<List<WeekDay>, String> {
+    val locale = text.resources.configuration.locales[0]
+    val days = kcal.mapIndexed { i, value ->
+        WeekDay(
+            letter = DayOfWeek.of(i + 1).getDisplayName(DayStyle.NARROW, locale),
+            kcal = value,
+            isToday = i == todayIndex,
+            isFuture = i > todayIndex
+        )
+    }
+    val description = text.getString(R.string.widget_week_label) + ": " +
+        days.withIndex().joinToString { (i, day) -> "${DayOfWeek.of(i + 1).getDisplayName(DayStyle.SHORT, locale)} ${day.kcal}" } +
+        " ${text.getString(R.string.widget_unit)}"
+    return days to description
 }
 
 class WeekWidgetReceiver : GlanceAppWidgetReceiver() {

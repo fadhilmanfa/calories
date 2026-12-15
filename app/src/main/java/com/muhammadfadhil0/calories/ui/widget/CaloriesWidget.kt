@@ -3,6 +3,7 @@ package com.muhammadfadhil0.calories.ui.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -16,6 +17,7 @@ import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
@@ -52,6 +54,8 @@ internal fun remainingKcal(consumed: Int, goal: Int): Int = (goal - consumed).co
 class CaloriesWidget : GlanceAppWidget() {
     // The composable needs the widget's real size so the number can grow to fill it.
     override val sizeMode: SizeMode = SizeMode.Exact
+    // Picker previews have no real size, so render a few and let the launcher pick the closest.
+    override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(DpSize(110.dp, 110.dp), DpSize(180.dp, 180.dp), DpSize(250.dp, 250.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appContext = context.applicationContext
@@ -60,20 +64,15 @@ class CaloriesWidget : GlanceAppWidget() {
             val eaten = AppDatabase.get(appContext).foodDao().kcalBetween(today, addDays(today, 1))
             eaten to TubuhRepository(appContext).dailyGoalKcal
         }
-        val remaining = remainingKcal(consumed, goal)
         // Below Android 13 the app's language isn't applied to a background context automatically.
-        val text = localizedContext(appContext)
-        val content = WidgetContent(
-            remaining = remaining,
-            label = text.getString(R.string.widget_remaining_label),
-            progressText = "$consumed / $goal ${text.getString(R.string.widget_unit)}",
-            over = consumed > goal,
-            description = "$remaining ${text.getString(R.string.widget_unit)} ${text.getString(R.string.widget_remaining)}"
-        )
+        val content = caloriesContent(localizedContext(appContext), consumed, goal)
+        provideContent { WidgetCard(content) }
+    }
 
-        provideContent {
-            WidgetCard(content)
-        }
+    // Widget picker preview (Android 15+): sample numbers, never the user's own.
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val content = caloriesContent(localizedContext(context.applicationContext), consumed = 1240, goal = 2000)
+        provideContent { WidgetCard(content) }
     }
 }
 
@@ -84,6 +83,18 @@ private data class WidgetContent(
     val over: Boolean,
     val description: String
 )
+
+private fun caloriesContent(text: Context, consumed: Int, goal: Int): WidgetContent {
+    val remaining = remainingKcal(consumed, goal)
+    val unit = text.getString(R.string.widget_unit)
+    return WidgetContent(
+        remaining = remaining,
+        label = text.getString(R.string.widget_remaining_label),
+        progressText = "$consumed / $goal $unit",
+        over = consumed > goal,
+        description = "$remaining $unit ${text.getString(R.string.widget_remaining)}"
+    )
+}
 
 class CaloriesWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CaloriesWidget()

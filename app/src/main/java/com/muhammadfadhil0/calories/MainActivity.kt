@@ -85,6 +85,7 @@ import com.muhammadfadhil0.calories.ui.components.ManualMealSheet
 import com.muhammadfadhil0.calories.ui.components.ScanBottomSheet
 import com.muhammadfadhil0.calories.ui.widget.WidgetAction
 import com.muhammadfadhil0.calories.ui.widget.WidgetLaunch
+import com.muhammadfadhil0.calories.ui.widget.WidgetPreviews
 import com.muhammadfadhil0.calories.ui.components.ScanTipsSheet
 import com.muhammadfadhil0.calories.ui.components.UpdateSheet
 import com.muhammadfadhil0.calories.ui.components.shouldShowScanTips
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
         handleAuthIntent(intent)
         // A restored activity already handled its launch intent before it was recreated.
         if (savedInstanceState == null) WidgetLaunch.consumeIntent(intent)
+        WidgetPreviews.publishIfNeeded(this)
         enableEdgeToEdge()
         setContent {
             val theme by rememberThemeSetting(this)

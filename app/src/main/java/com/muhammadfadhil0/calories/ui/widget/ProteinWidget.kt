@@ -3,6 +3,7 @@ package com.muhammadfadhil0.calories.ui.widget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -16,6 +17,7 @@ import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.PreviewSizeMode
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.layout.Alignment
@@ -43,6 +45,8 @@ import kotlinx.coroutines.withContext
 class ProteinWidget : GlanceAppWidget() {
     // The number is sized from the widget's real size.
     override val sizeMode: SizeMode = SizeMode.Exact
+    // Picker previews have no real size, so render a few and let the launcher pick the closest.
+    override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(DpSize(60.dp, 60.dp), DpSize(90.dp, 90.dp), DpSize(120.dp, 120.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.applicationContext
@@ -52,14 +56,25 @@ class ProteinWidget : GlanceAppWidget() {
         }
         // Below Android 13 the app's language isn't applied to a background context automatically.
         val text = localizedContext(app)
-        val unit = text.getString(R.string.widget_unit_gram)
-        val label = text.getString(R.string.widget_protein_word)
-        provideContent { ProteinFlower(grams, unit, label, "$grams $unit $label") }
+        provideContent { ProteinContent(text, grams) }
+    }
+
+    // Widget picker preview (Android 15+): a sample amount, never the user's own.
+    override suspend fun providePreview(context: Context, widgetCategory: Int) {
+        val text = localizedContext(context.applicationContext)
+        provideContent { ProteinContent(text, 86) }
     }
 }
 
 class ProteinWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = ProteinWidget()
+}
+
+@Composable
+private fun ProteinContent(text: Context, grams: Int) {
+    val unit = text.getString(R.string.widget_unit_gram)
+    val label = text.getString(R.string.widget_protein_word)
+    ProteinFlower(grams, unit, label, "$grams $unit $label")
 }
 
 // Box for the number inside the petals (valleys sit at ~0.85 of the radius), as shares of the side.
